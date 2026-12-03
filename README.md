@@ -1,1 +1,141 @@
-# dataflow-api
+# DataFlow API
+
+Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
+
+> **Status:** planejamento. As funcionalidades descritas neste documento definem o escopo proposto; ainda não estão implementadas.
+
+## Objetivo
+
+Demonstrar uma aplicação backend em Python que processa dados em lote com regras explícitas e resultados reproduzíveis. O serviço complementa o StockFlow: inicialmente trabalha com arquivos CSV de exemplo ou enviados pelo usuário e não depende de uma conexão com o StockFlow, serviços pagos ou APIs externas.
+
+## Escopo da primeira versão
+
+- Importar arquivos CSV de vendas.
+- Validar esquema e conteúdo e informar erros por linha.
+- Normalizar os registros válidos e persistir execuções e resultados.
+- Calcular indicadores por período, produto e categoria.
+- Gerar alertas determinísticos de queda de receita usando limites configuráveis.
+- Evitar duplicação quando o mesmo arquivo for enviado novamente.
+- Disponibilizar a mesma lógica de processamento por API e por CLI.
+
+### Fora do escopo
+
+- Machine learning ou previsões apresentadas como inteligência artificial.
+- Dashboard ou interface web própria.
+- Integração direta com StockFlow ou outros sistemas externos.
+- Gestão de pedidos, produtos ou estoque.
+- Alertas de estoque, que exigiriam uma fonte de dados de inventário.
+
+## Arquivo CSV
+
+O contrato inicial usa um arquivo UTF-8 com cabeçalho. Cada linha representa um item de um pedido:
+
+| Coluna | Descrição | Regra inicial |
+| --- | --- | --- |
+| `sale_id` | Identificador único da linha de venda | Obrigatório e não vazio |
+| `order_id` | Identificador do pedido | Obrigatório e não vazio; pode aparecer em várias linhas |
+| `occurred_at` | Data e hora da venda | ISO 8601 com fuso horário |
+| `product_id` | Identificador do produto | Obrigatório e não vazio |
+| `product_name` | Nome do produto | Obrigatório e não vazio |
+| `category` | Categoria do produto | Obrigatória e não vazia |
+| `quantity` | Quantidade vendida | Número positivo |
+| `unit_price` | Preço por unidade em BRL | Número positivo, ponto como separador decimal |
+
+O valor da linha é calculado pelo serviço como `quantity × unit_price`; ele não é recebido do CSV. Os formatos aceitos, a política de duplicidades e as regras de normalização serão documentados junto à implementação. Arquivos com registros inválidos devem gerar um relatório de validação por número da linha e motivo, sem ocultar quais dados foram rejeitados.
+
+## Indicadores
+
+- **Receita:** soma de `quantity × unit_price` dos itens válidos.
+- **Pedidos:** quantidade distinta de `order_id`.
+- **Ticket médio:** receita dividida pela quantidade distinta de pedidos; zero pedidos resulta em indicador não calculável, sem divisão por zero.
+- **Evolução temporal:** receita e pedidos agrupados por dia.
+- **Desempenho por produto e categoria:** receita e quantidade vendida.
+
+Consultas por data usarão datas no fuso `America/Sao_Paulo`, com início e fim inclusivos. A documentação da API explicará como o filtro de datas é convertido para os instantes armazenados.
+
+## Alertas
+
+A primeira regra compara a receita do período consultado com a receita do período imediatamente anterior, de mesma duração. Quando a queda percentual atingir o limite configurado, a API retorna um alerta com os dois valores, a variação calculada e o limite aplicado. O alerta é uma regra determinística; não representa previsão nem recomendação automatizada.
+
+## Casos de uso
+
+1. Enviar um CSV para importação e receber o identificador da execução.
+2. Consultar o status da execução, as linhas aceitas e rejeitadas e o resumo de validação.
+3. Consultar os erros de validação por linha.
+4. Reenviar um arquivo sem duplicar dados ou resultados já importados.
+5. Consultar indicadores com período obrigatório e filtros opcionais de produto e categoria.
+6. Consultar alertas e os valores usados em cada comparação.
+7. Executar a importação por CLI, reutilizando as regras da API.
+
+## API planejada
+
+Os caminhos abaixo são uma proposta inicial e podem ser refinados durante o desenho dos contratos HTTP:
+
+| Método | Rota | Finalidade |
+| --- | --- | --- |
+| `POST` | `/api/v1/imports` | Enviar um CSV para processamento |
+| `GET` | `/api/v1/imports/{import_id}` | Consultar status e resumo da execução |
+| `GET` | `/api/v1/imports/{import_id}/errors` | Consultar erros de validação |
+| `GET` | `/api/v1/metrics` | Consultar indicadores por período e filtros |
+| `GET` | `/api/v1/alerts` | Consultar alertas por período |
+| `GET` | `/health` | Verificar a saúde do serviço |
+
+## Stack prevista
+
+- Python em versão estável definida no início da implementação.
+- FastAPI e Pydantic para HTTP e validação dos contratos.
+- Pandas para transformação em lote dos dados tabulares.
+- PostgreSQL e SQLAlchemy para persistência.
+- pytest para testes; Ruff para lint e formatação.
+- Docker Compose para execução local reproduzível.
+
+As versões serão fixadas no projeto quando a implementação começar. Configurações serão lidas de variáveis de ambiente. O arquivo `.env.example` terá somente valores de exemplo não secretos.
+
+## Organização prevista
+
+```text
+src/dataflow/
+  domain/          # tipos, entidades e regras independentes de framework
+  application/     # casos de uso e contratos
+  adapters/
+    http/          # rotas e schemas FastAPI
+    ingestion/     # leitura, validação e transformação CSV
+    persistence/   # modelos e repositórios PostgreSQL
+  infrastructure/ # configuração, logging e composição de dependências
+  cli.py
+tests/
+  unit/
+  integration/
+  fixtures/
+docs/
+```
+
+A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI.
+
+## Critérios de aceite
+
+- Uma pessoa consegue iniciar a API e o PostgreSQL localmente seguindo apenas o README e o Docker Compose.
+- A documentação OpenAPI descreve endpoints, parâmetros, respostas e erros.
+- Testes unitários usam conjuntos pequenos de dados conhecidos e verificam os resultados exatos das transformações e dos indicadores.
+- CSV vazio, colunas obrigatórias ausentes, datas inválidas, identificadores duplicados e valores fora do domínio têm comportamento explícito e testado.
+- Linhas válidas e inválidas são contabilizadas separadamente; os erros identificam a linha e o motivo.
+- Reenviar o mesmo conteúdo não duplica registros, indicadores ou alertas.
+- Testes de integração cobrem importação, persistência, idempotência e endpoints principais.
+- Os filtros de período e dimensão retornam resultados consistentes com as regras documentadas.
+- O alerta de queda de receita inclui a janela atual, a janela comparada, os valores e o limite aplicado.
+- Logs incluem um identificador de execução e não registram segredos nem dados pessoais desnecessários.
+- Configurações sensíveis ficam fora do Git; `.env.example` contém apenas exemplos.
+- O README final inclui instruções reais de instalação, configuração, execução, testes, formato CSV e exemplos de chamadas e respostas.
+
+## Próximas etapas
+
+1. Revisar e aprovar o esquema CSV e as regras de duplicidade.
+2. Definir modelo de dados e contratos de API.
+3. Criar a fundação do projeto, configuração local e testes iniciais.
+4. Implementar importação e validação em incrementos pequenos.
+5. Implementar persistência, indicadores, alertas e endpoints.
+6. Atualizar este README com instruções verificadas e exemplos reais.
+
+## Licença
+
+Ainda não definida.

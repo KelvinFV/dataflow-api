@@ -1,0 +1,64 @@
+
+# =========================
+# Arquivos sensíveis
+# =========================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+private/
+*.credentials
+
+# =========================
+# Configurações locais
+# =========================
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# =========================
+# Java
+# =========================
+target/
+*.class
+
+# =========================
+# Node / React
+# =========================
+node_modules/
+dist/
+build/
+.next/
+coverage/
+
+# =========================
+# Logs e bancos locais
+# =========================
+*.log
+*.sqlite
+*.sqlite3
+*.db
+
+# =========================
+# Sistema
+# =========================
+.DS_Store
+Thumbs.db
