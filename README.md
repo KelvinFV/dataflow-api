@@ -2,7 +2,7 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** planejamento. As funcionalidades descritas neste documento definem o escopo proposto; ainda não estão implementadas.
+> **Status:** em desenvolvimento. A fundação da API e o endpoint de saúde estão implementados. Importação CSV, indicadores, alertas e persistência ainda estão planejados.
 
 ## Objetivo
 
@@ -80,16 +80,58 @@ Os caminhos abaixo são uma proposta inicial e podem ser refinados durante o des
 | `GET` | `/api/v1/alerts` | Consultar alertas por período |
 | `GET` | `/health` | Verificar a saúde do serviço |
 
-## Stack prevista
+## Stack
 
-- Python em versão estável definida no início da implementação.
+- Python 3.12 ou superior.
 - FastAPI e Pydantic para HTTP e validação dos contratos.
 - Pandas para transformação em lote dos dados tabulares.
 - PostgreSQL e SQLAlchemy para persistência.
 - pytest para testes; Ruff para lint e formatação.
 - Docker Compose para execução local reproduzível.
 
-As versões serão fixadas no projeto quando a implementação começar. Configurações serão lidas de variáveis de ambiente. O arquivo `.env.example` terá somente valores de exemplo não secretos.
+As dependências atuais da aplicação estão declaradas em `pyproject.toml`. Configurações locais do banco podem ser definidas em `.env`, criado a partir de `.env.example`; esse arquivo local não deve ser versionado.
+
+## Executar localmente
+
+### Com Docker Compose
+
+1. Copie o arquivo de exemplo de ambiente:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. Inicie a API e o PostgreSQL:
+
+   ```powershell
+   docker compose up --build
+   ```
+
+3. Acesse a documentação interativa em `http://localhost:8000/docs` e o health check em `http://localhost:8000/health`.
+
+O endpoint de saúde verifica apenas se a API está respondendo. A conexão da aplicação com o PostgreSQL será implementada junto da camada de persistência.
+
+Para parar os serviços, use `Ctrl+C` e depois `docker compose down`. Os dados locais do PostgreSQL permanecem no volume `postgres_data`; para reiniciar com o banco vazio, remova esse volume com `docker compose down -v`.
+
+### Sem Docker
+
+Requer Python 3.12 ou superior. Crie e ative um ambiente virtual e instale o projeto:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e .
+uvicorn dataflow.main:app --reload --app-dir src
+```
+
+## Health check inicial
+
+`GET /health` responde `200 OK` com o estado da aplicação:
+
+```json
+{"status":"ok"}
+```
 
 ## Organização prevista
 
@@ -110,7 +152,7 @@ tests/
 docs/
 ```
 
-A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI.
+A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI. A aplicação e a rota de health check já existem; os demais módulos serão adicionados conforme o escopo avançar.
 
 ## Critérios de aceite
 
@@ -129,12 +171,13 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 ## Próximas etapas
 
-1. Revisar e aprovar o esquema CSV e as regras de duplicidade.
-2. Definir modelo de dados e contratos de API.
-3. Criar a fundação do projeto, configuração local e testes iniciais.
-4. Implementar importação e validação em incrementos pequenos.
-5. Implementar persistência, indicadores, alertas e endpoints.
-6. Atualizar este README com instruções verificadas e exemplos reais.
+1. Revisar o esquema CSV e as regras de duplicidade.
+2. Definir o modelo de dados e os contratos de API.
+3. Implementar importação e validação do CSV em incrementos pequenos.
+4. Implementar persistência das execuções e idempotência.
+5. Implementar indicadores, alertas e endpoints de consulta.
+6. Adicionar testes unitários e de integração para as regras e os fluxos principais.
+7. Atualizar este README com os contratos e exemplos verificados.
 
 ## Licença
 
