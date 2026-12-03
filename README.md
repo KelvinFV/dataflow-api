@@ -2,7 +2,7 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** em desenvolvimento. A fundação da API e o endpoint de saúde estão implementados. Importação CSV, indicadores, alertas e persistência ainda estão planejados.
+> **Status:** em desenvolvimento. A fundação da API, o endpoint de saúde e o leitor/validador CSV estão implementados. Upload HTTP, persistência, indicadores e alertas ainda estão planejados.
 
 ## Objetivo
 
@@ -28,7 +28,7 @@ Demonstrar uma aplicação backend em Python que processa dados em lote com regr
 
 ## Arquivo CSV
 
-O contrato inicial usa um arquivo UTF-8 com cabeçalho. Cada linha representa um item de um pedido:
+O contrato inicial usa CSV separado por vírgulas, codificado em UTF-8 (com ou sem BOM) e com cabeçalho. A ordem das colunas pode variar; nomes de coluna são exatos após remover espaços nas extremidades. Cada linha representa um item de um pedido:
 
 | Coluna | Descrição | Regra inicial |
 | --- | --- | --- |
@@ -41,7 +41,15 @@ O contrato inicial usa um arquivo UTF-8 com cabeçalho. Cada linha representa um
 | `quantity` | Quantidade vendida | Número positivo |
 | `unit_price` | Preço por unidade em BRL | Número positivo, ponto como separador decimal |
 
-O valor da linha é calculado pelo serviço como `quantity × unit_price`; ele não é recebido do CSV. Os formatos aceitos, a política de duplicidades e as regras de normalização serão documentados junto à implementação. Arquivos com registros inválidos devem gerar um relatório de validação por número da linha e motivo, sem ocultar quais dados foram rejeitados.
+O valor da linha é calculado pelo serviço como `quantity × unit_price`; ele não é recebido do CSV. Quantidade e preço aceitam números decimais finitos maiores que zero, com ponto como separador decimal. A data e hora deve seguir ISO 8601 e incluir fuso horário. Espaços nas extremidades dos valores são removidos antes da validação; os demais valores são preservados.
+
+```csv
+sale_id,order_id,occurred_at,product_id,product_name,category,quantity,unit_price
+item-001,pedido-100,2026-12-01T10:30:00-03:00,prod-01,Café,Mercearia,2,18.50
+item-002,pedido-100,2026-12-01T10:30:00-03:00,prod-02,Filtro de papel,Acessórios,1,9.90
+```
+
+O leitor e validador ficam independentes da camada HTTP. Cabeçalho vazio, coluna obrigatória ausente, coluna desconhecida/duplicada, codificação inválida ou CSV malformado rejeitam o arquivo inteiro. Linhas vazias são ignoradas; linha com quantidade de valores diferente do cabeçalho é rejeitada. Erros de conteúdo são reportados por linha e campo, e as demais linhas válidas continuam disponíveis para processamento. `sale_id` duplicado dentro do arquivo rejeita a ocorrência válida posterior; uma linha inválida não reserva esse identificador. `order_id` pode aparecer em várias linhas. A deduplicação do mesmo arquivo entre uploads será tratada na etapa de persistência.
 
 ## Indicadores
 
@@ -144,7 +152,7 @@ src/dataflow/
     ingestion/     # leitura, validação e transformação CSV
     persistence/   # modelos e repositórios PostgreSQL
   infrastructure/ # configuração, logging e composição de dependências
-  cli.py
+  interface_linha_comando.py
 tests/
   unit/
   integration/
@@ -152,7 +160,7 @@ tests/
 docs/
 ```
 
-A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI. A aplicação e a rota de health check já existem; os demais módulos serão adicionados conforme o escopo avançar.
+A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI. A aplicação, a rota de health check e o leitor/validador CSV já existem; o upload e os demais módulos serão adicionados conforme o escopo avançar.
 
 ## Critérios de aceite
 
@@ -171,13 +179,12 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 ## Próximas etapas
 
-1. Revisar o esquema CSV e as regras de duplicidade.
-2. Definir o modelo de dados e os contratos de API.
-3. Implementar importação e validação do CSV em incrementos pequenos.
-4. Implementar persistência das execuções e idempotência.
-5. Implementar indicadores, alertas e endpoints de consulta.
-6. Adicionar testes unitários e de integração para as regras e os fluxos principais.
-7. Atualizar este README com os contratos e exemplos verificados.
+1. Definir o modelo de dados e os contratos do endpoint de importação.
+2. Persistir execuções e implementar idempotência por conteúdo do arquivo.
+3. Conectar o validador CSV ao endpoint de importação.
+4. Implementar indicadores, alertas e endpoints de consulta.
+5. Adicionar testes unitários e de integração para as regras e os fluxos principais.
+6. Atualizar este README com os contratos e exemplos verificados.
 
 ## Licença
 
