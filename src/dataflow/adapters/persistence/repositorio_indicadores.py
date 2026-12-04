@@ -14,15 +14,13 @@ FUSO_HORARIO = ZoneInfo("America/Sao_Paulo")
 NOME_FUSO_HORARIO = "America/Sao_Paulo"
 
 
-def consultar_indicadores(
-    sessao: Session,
+def _montar_condicoes_periodo(
     *,
     data_inicial: date,
     data_final: date,
-    identificador_produto: str | None = None,
-    categoria: str | None = None,
-) -> dict[str, Any]:
-    """Agrega vendas no intervalo local inclusivo e aplica filtros dimensionais."""
+    identificador_produto: str | None,
+    categoria: str | None,
+) -> list[Any]:
     inicio = datetime.combine(data_inicial, time.min, tzinfo=FUSO_HORARIO)
     fim_exclusivo = datetime.combine(
         data_final + timedelta(days=1), time.min, tzinfo=FUSO_HORARIO
@@ -35,6 +33,45 @@ def consultar_indicadores(
         condicoes.append(ImportedSalesLine.product_id == identificador_produto)
     if categoria is not None:
         condicoes.append(ImportedSalesLine.category == categoria)
+    return condicoes
+
+
+def consultar_receita_periodo(
+    sessao: Session,
+    *,
+    data_inicial: date,
+    data_final: date,
+    identificador_produto: str | None = None,
+    categoria: str | None = None,
+) -> Decimal:
+    """Calcula a receita total no período local inclusivo e com filtros aplicados."""
+    condicoes = _montar_condicoes_periodo(
+        data_inicial=data_inicial,
+        data_final=data_final,
+        identificador_produto=identificador_produto,
+        categoria=categoria,
+    )
+    receita = func.coalesce(
+        func.sum(ImportedSalesLine.quantity * ImportedSalesLine.unit_price), Decimal("0")
+    )
+    return sessao.scalar(select(receita).where(*condicoes))
+
+
+def consultar_indicadores(
+    sessao: Session,
+    *,
+    data_inicial: date,
+    data_final: date,
+    identificador_produto: str | None = None,
+    categoria: str | None = None,
+) -> dict[str, Any]:
+    """Agrega vendas no intervalo local inclusivo e aplica filtros dimensionais."""
+    condicoes = _montar_condicoes_periodo(
+        data_inicial=data_inicial,
+        data_final=data_final,
+        identificador_produto=identificador_produto,
+        categoria=categoria,
+    )
 
     receita = func.coalesce(
         func.sum(ImportedSalesLine.quantity * ImportedSalesLine.unit_price), Decimal("0")

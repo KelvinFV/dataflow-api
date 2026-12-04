@@ -177,3 +177,62 @@ def teste_rejeita_periodo_invertido_e_filtro_vazio(
 
     assert periodo.status_code == 422
     assert filtro.status_code == 422
+
+
+def teste_alerta_compara_periodos_de_mesma_duracao_no_fuso_local(
+    cliente_com_vendas: TestClient,
+) -> None:
+    resposta = cliente_com_vendas.get(
+        "/api/v1/alerts",
+        params={"start_date": "2026-11-01", "end_date": "2026-11-02"},
+    )
+
+    dados = resposta.json()
+    assert resposta.status_code == 200
+    assert dados["comparison_start_date"] == "2026-10-30"
+    assert dados["comparison_end_date"] == "2026-10-31"
+    assert Decimal(str(dados["current_revenue"])) == Decimal("57")
+    assert Decimal(str(dados["previous_revenue"])) == Decimal("100")
+    assert Decimal(str(dados["decline_percentage"])) == Decimal("43.00")
+    assert Decimal(str(dados["threshold_percentage"])) == Decimal("20")
+    assert dados["alert_triggered"] is True
+
+
+def teste_alerta_aplica_filtros_e_nao_calcula_quando_nao_ha_base_comparativa(
+    cliente_com_vendas: TestClient,
+) -> None:
+    sem_base = cliente_com_vendas.get(
+        "/api/v1/alerts",
+        params={
+            "start_date": "2026-11-01",
+            "end_date": "2026-11-02",
+            "category": "Acessórios",
+        },
+    )
+    filtros_invalidos = cliente_com_vendas.get(
+        "/api/v1/alerts",
+        params={"start_date": "2026-11-02", "end_date": "2026-11-01"},
+    )
+
+    assert sem_base.status_code == 200
+    assert sem_base.json()["current_revenue"] == "7"
+    assert sem_base.json()["previous_revenue"] == "0"
+    assert sem_base.json()["decline_percentage"] is None
+    assert sem_base.json()["alert_triggered"] is False
+    assert filtros_invalidos.status_code == 422
+
+
+def teste_alerta_aciona_quando_receita_atual_zera(
+    cliente_com_vendas: TestClient,
+) -> None:
+    resposta = cliente_com_vendas.get(
+        "/api/v1/alerts",
+        params={"start_date": "2026-11-03", "end_date": "2026-11-03"},
+    )
+
+    dados = resposta.json()
+    assert resposta.status_code == 200
+    assert Decimal(str(dados["previous_revenue"])) == Decimal("7")
+    assert Decimal(str(dados["current_revenue"])) == Decimal("0")
+    assert Decimal(str(dados["decline_percentage"])) == Decimal("100.00")
+    assert dados["alert_triggered"] is True

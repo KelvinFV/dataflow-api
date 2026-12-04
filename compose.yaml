@@ -7,6 +7,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-dataflow}
       POSTGRES_USER: ${POSTGRES_USER:-dataflow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dataflow-local-only}
+      ALERTA_QUEDA_RECEITA_PERCENTUAL: ${ALERTA_QUEDA_RECEITA_PERCENTUAL:-20}
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:

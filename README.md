@@ -2,7 +2,7 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** em desenvolvimento. A API já oferece health check, ingestão e validação de CSV, persistência de importações, consulta de erros e indicadores de vendas. Alertas e CLI continuam planejados; o dashboard será considerado depois da conclusão e validação do backend.
+> **Status:** em desenvolvimento. A API já oferece health check, ingestão e validação de CSV, persistência de importações, consulta de erros, indicadores e alertas de queda de receita. A CLI continua planejada; o dashboard será considerado depois da conclusão e validação do backend.
 
 ## Objetivo
 
@@ -63,6 +63,7 @@ Cada execução guarda o SHA-256, nome do arquivo, estado final, contagem de lin
 | `GET` | `/api/v1/imports/{import_id}` | Consulta estado e contagens da importação |
 | `GET` | `/api/v1/imports/{import_id}/errors` | Consulta os erros detalhados de validação |
 | `GET` | `/api/v1/metrics` | Consulta indicadores por período e filtros de produto/categoria |
+| `GET` | `/api/v1/alerts` | Compara a receita com o período anterior e avalia o limite de queda |
 | `GET` | `/health` | Verifica se o processo HTTP está respondendo |
 
 O primeiro envio retorna `201 Created`. O mesmo conteúdo reenviado retorna `200 OK` com `duplicate: true` e o identificador da execução já existente. Um CSV estruturalmente inválido também recebe uma execução persistida com estado `FAILED`; linhas inválidas dentro de um arquivo legível resultam em `COMPLETED_WITH_ERRORS`. Arquivos acima de 10 MiB recebem `413 Request Entity Too Large` e não são persistidos.
@@ -104,7 +105,15 @@ A resposta contém `summary` (receita, pedidos distintos, ticket médio e quanti
 
 ## Alertas
 
-A primeira regra compara a receita do período consultado com a receita do período imediatamente anterior, de mesma duração. Quando a queda percentual atingir o limite configurado, a API retorna um alerta com os dois valores, a variação calculada e o limite aplicado. O alerta é uma regra determinística; não representa previsão nem recomendação automatizada.
+A regra compara a receita do período consultado com a janela imediatamente anterior de mesma duração, aplicando os mesmos filtros dimensionais. `GET /api/v1/alerts` exige `start_date` e `end_date` inclusivos no fuso `America/Sao_Paulo`; também aceita `product_id` e `category`. A resposta informa as duas janelas, receitas, percentual de queda, limite aplicado e `alert_triggered`.
+
+O limite é configurado pela variável `ALERTA_QUEDA_RECEITA_PERCENTUAL`, com padrão de `20` por cento e faixa permitida maior que zero até `100`. No Compose local, defina essa variável no `.env`; o `.env.example` mostra o valor padrão. O percentual é arredondado para duas casas na resposta, mas a decisão compara o valor exato com o limite. Se a receita anterior for zero, o percentual fica nulo e o alerta não é acionado; receita atual zero com receita anterior positiva representa queda de 100%. A regra é determinística e não representa previsão nem recomendação automatizada.
+
+Exemplo:
+
+```powershell
+curl.exe "http://localhost:8000/api/v1/alerts?start_date=2026-11-01&end_date=2026-11-07"
+```
 
 ## Casos de uso
 
@@ -116,13 +125,9 @@ A primeira regra compara a receita do período consultado com a receita do perí
 6. Consultar alertas e os valores usados em cada comparação.
 7. Executar a importação por CLI, reutilizando as regras da API.
 
-## Endpoints planejados
+## Próxima interface planejada
 
-Indicadores já estão disponíveis. Alertas seguem planejados e seu contrato pode ser refinado antes da implementação:
-
-| Método | Rota | Finalidade |
-| --- | --- | --- |
-| `GET` | `/api/v1/alerts` | Consultar alertas por período |
+A importação por CLI continua planejada para reutilizar as regras de ingestão sem depender da camada HTTP.
 
 ## Stack
 
@@ -232,10 +237,8 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 ## Próximas etapas
 
-1. Implementar indicadores de vendas por período, produto e categoria.
-2. Implementar alertas determinísticos de queda de receita.
-3. Disponibilizar a importação por CLI reutilizando as regras da API.
-4. Validar e documentar a API completa; só então iniciar o dashboard como etapa final.
+1. Disponibilizar a importação por CLI reutilizando as regras da API.
+2. Validar e documentar a API completa; só então iniciar o dashboard como etapa final.
 
 ## Licença
 

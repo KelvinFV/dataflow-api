@@ -91,3 +91,20 @@ class RespostaIndicadores(BaseModel):
     daily_evolution: list[IndicadorDiario]
     by_product: list[DesempenhoProduto]
     by_category: list[DesempenhoCategoria]
+
+
+class RespostaAlertaReceita(BaseModel):
+    """Resultado da regra de alerta de queda entre dois períodos."""
+
+    start_date: date
+    end_date: date
+    comparison_start_date: date
+    comparison_end_date: date
+    time_zone: str
+    product_id: str | None
+    category: str | None
+    current_revenue: Decimal
+    previous_revenue: Decimal
+    decline_percentage: Decimal | None
+    threshold_percentage: Decimal
+    alert_triggered: bool

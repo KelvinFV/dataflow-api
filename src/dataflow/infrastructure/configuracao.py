@@ -1,5 +1,7 @@
 """Configuração do DataFlow obtida do ambiente."""
 
+from decimal import Decimal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
@@ -16,6 +18,12 @@ class Settings(BaseSettings):
     db_user: str = Field(default="dataflow", validation_alias="POSTGRES_USER")
     db_password: str = Field(
         default="dataflow-local-only", validation_alias="POSTGRES_PASSWORD"
+    )
+    alerta_queda_receita_percentual: Decimal = Field(
+        default=Decimal("20"),
+        gt=0,
+        le=100,
+        validation_alias="ALERTA_QUEDA_RECEITA_PERCENTUAL",
     )
 
     @property
