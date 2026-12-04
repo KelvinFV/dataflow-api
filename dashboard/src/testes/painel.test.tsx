@@ -24,8 +24,18 @@ const indicadores = {
       distinct_orders: 10,
       quantity: '20',
     },
+    {
+      product_id: 'produto-2',
+      product_name: 'Chá verde',
+      revenue: '950.00',
+      distinct_orders: 8,
+      quantity: '16',
+    },
   ],
-  by_category: [{ category: 'Mercearia', revenue: '2000.00', distinct_orders: 15, quantity: '40' }],
+  by_category: [
+    { category: 'Mercearia', revenue: '2000.00', distinct_orders: 15, quantity: '40' },
+    { category: 'Bebidas', revenue: '1328.55', distinct_orders: 9, quantity: '20' },
+  ],
 }
 
 const alerta = {
@@ -91,6 +101,50 @@ describe('painel de vendas', () => {
     expect(screen.getByRole('heading', { name: 'Alertas de estoque' })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /Chocolate 70% cacau/ })).toBeInTheDocument()
     expect(screen.getByText('Esgotado')).toBeInTheDocument()
+  })
+
+  it('abre a aba de produtos com a lista completa e busca por nome ou código', async () => {
+    render(<Painel />)
+    await screen.findByText('Receita total')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Produtos' }))
+
+    expect(screen.getByRole('tab', { name: 'Produtos' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel', { name: 'Produtos' })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Café especial/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Chá verde/ })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar produto por nome ou código' }), {
+      target: { value: 'produto-2' },
+    })
+
+    expect(screen.getByRole('row', { name: /Chá verde/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Café especial/ })).not.toBeInTheDocument()
+    expect(screen.getByText('1 produto encontrado')).toBeInTheDocument()
+  })
+
+  it('abre a aba de categorias com gráfico e tabela detalhada', async () => {
+    render(<Painel />)
+    await screen.findByText('Receita total')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Categorias' }))
+
+    expect(screen.getByRole('tab', { name: 'Categorias' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { name: 'Participação por receita' })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Mercearia.*15.*40/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Bebidas.*9.*20/ })).toBeInTheDocument()
+  })
+
+  it('permite navegar pelas abas com as setas do teclado', async () => {
+    render(<Painel />)
+    await screen.findByText('Receita total')
+
+    const abaProdutos = screen.getByRole('tab', { name: 'Produtos' })
+    abaProdutos.focus()
+    fireEvent.keyDown(abaProdutos, { key: 'ArrowRight' })
+
+    expect(screen.getByRole('tab', { name: 'Categorias' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel', { name: 'Categorias' })).toBeInTheDocument()
   })
 
   it('envia as dimensões selecionadas para a API', async () => {

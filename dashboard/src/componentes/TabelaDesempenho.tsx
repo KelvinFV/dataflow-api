@@ -1,8 +1,16 @@
 import type { DesempenhoCategoria, DesempenhoProduto } from '../dados/servico_api'
 import { formatarMoeda, formatarQuantidade } from '../utilitarios/formatacao'
 
-export function TabelaProdutos({ produtos }: { produtos: DesempenhoProduto[] }) {
-  const ordenados = [...produtos].sort((a, b) => Number(b.revenue) - Number(a.revenue)).slice(0, 5)
+export function TabelaProdutos({
+  produtos,
+  limite = 5,
+}: {
+  produtos: DesempenhoProduto[]
+  limite?: number
+}) {
+  const ordenados = [...produtos]
+    .sort((a, b) => Number(b.revenue) - Number(a.revenue))
+    .slice(0, limite)
   return (
     <div className="tabela-conteiner">
       <table>
@@ -36,6 +44,44 @@ export function TabelaProdutos({ produtos }: { produtos: DesempenhoProduto[] }) 
             <tr>
               <td colSpan={3} className="tabela-vazia">
                 Sem produtos para exibir.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function TabelaCategorias({ categorias }: { categorias: DesempenhoCategoria[] }) {
+  const ordenadas = [...categorias].sort((a, b) => Number(b.revenue) - Number(a.revenue))
+  return (
+    <div className="tabela-conteiner">
+      <table>
+        <caption className="texto-acessivel">
+          Desempenho detalhado das categorias no período selecionado.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Categoria</th>
+            <th scope="col">Pedidos</th>
+            <th scope="col">Unidades</th>
+            <th scope="col">Receita</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ordenadas.map((categoria) => (
+            <tr key={categoria.category}>
+              <td className="valor-destaque">{categoria.category}</td>
+              <td>{formatarQuantidade(categoria.distinct_orders)}</td>
+              <td>{formatarQuantidade(categoria.quantity)}</td>
+              <td className="valor-destaque">{formatarMoeda(categoria.revenue)}</td>
+            </tr>
+          ))}
+          {ordenadas.length === 0 && (
+            <tr>
+              <td colSpan={4} className="tabela-vazia">
+                Sem categorias para exibir.
               </td>
             </tr>
           )}

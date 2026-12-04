@@ -12,6 +12,7 @@ DataFlow é um serviço de inteligência de dados desenvolvido com Python, FastA
 - Alertas determinísticos de queda de receita e de estoque baixo ou esgotado.
 - API documentada com OpenAPI, CLI, migrações Alembic e testes automatizados.
 - Dashboard responsivo com filtros, importação de CSV, indicadores e estados de erro e carregamento.
+- Abas analíticas para visão geral, consulta pesquisável de produtos e comparação de categorias.
 
 ## Como reproduzir a demonstração
 

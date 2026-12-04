@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   consultarAlerta,
   consultarAlertasEstoque,
@@ -11,7 +11,7 @@ import {
   type RespostaIndicadores,
 } from './dados/servico_api'
 import { GraficoEvolucao } from './componentes/GraficoEvolucao'
-import { ListaCategorias, TabelaProdutos } from './componentes/TabelaDesempenho'
+import { ListaCategorias, TabelaCategorias, TabelaProdutos } from './componentes/TabelaDesempenho'
 import { TabelaEstoque } from './componentes/TabelaEstoque'
 import { ImportarArquivos } from './componentes/ImportarArquivos'
 import {
@@ -30,6 +30,9 @@ type DadosPainel = {
 }
 
 type ResultadoConsulta = { chave: string; erro: string | null }
+type AbaPainel = 'visao-geral' | 'produtos' | 'categorias'
+
+const ordemAbas: AbaPainel[] = ['visao-geral', 'produtos', 'categorias']
 
 const filtrosIniciais: FiltrosPainel = {
   dataInicial: '2026-12-01',
@@ -150,6 +153,13 @@ function CartaoIndicador({
 }
 
 export default function Painel() {
+  const [abaAtiva, setAbaAtiva] = useState<AbaPainel>('visao-geral')
+  const [buscaProduto, setBuscaProduto] = useState('')
+  const referenciasAbas = useRef<Record<AbaPainel, HTMLButtonElement | null>>({
+    'visao-geral': null,
+    produtos: null,
+    categorias: null,
+  })
   const [filtros, setFiltros] = useState(filtrosIniciais)
   const [dados, setDados] = useState<DadosPainel | null>(null)
   const [resultadoConsulta, setResultadoConsulta] = useState<ResultadoConsulta | null>(null)
@@ -192,6 +202,15 @@ export default function Painel() {
 
   const produtos = useMemo(() => dados?.opcoes.by_product ?? [], [dados])
   const categorias = useMemo(() => dados?.opcoes.by_category ?? [], [dados])
+  const produtosFiltrados = useMemo(() => {
+    const termo = buscaProduto.trim().toLocaleLowerCase('pt-BR')
+    if (!termo) return dados?.indicadores.by_product ?? []
+    return (dados?.indicadores.by_product ?? []).filter(
+      (produto) =>
+        produto.product_name.toLocaleLowerCase('pt-BR').includes(termo) ||
+        produto.product_id.toLocaleLowerCase('pt-BR').includes(termo),
+    )
+  }, [buscaProduto, dados])
   const resumo = dados?.indicadores.summary
   function alterarFiltro(chave: keyof FiltrosPainel, valor: string) {
     setFiltros((atuais) => ({ ...atuais, [chave]: valor || undefined }))
@@ -199,6 +218,31 @@ export default function Painel() {
 
   function atualizarPainel() {
     setNumeroAtualizacao((atual) => atual + 1)
+  }
+
+  function selecionarAba(aba: AbaPainel) {
+    setAbaAtiva(aba)
+    if (aba !== 'produtos') setBuscaProduto('')
+  }
+
+  function navegarAbas(evento: KeyboardEvent<HTMLButtonElement>, abaAtual: AbaPainel) {
+    const indiceAtual = ordemAbas.indexOf(abaAtual)
+    let proximoIndice = indiceAtual
+    if (evento.key === 'ArrowDown' || evento.key === 'ArrowRight') {
+      proximoIndice = (indiceAtual + 1) % ordemAbas.length
+    } else if (evento.key === 'ArrowUp' || evento.key === 'ArrowLeft') {
+      proximoIndice = (indiceAtual - 1 + ordemAbas.length) % ordemAbas.length
+    } else if (evento.key === 'Home') {
+      proximoIndice = 0
+    } else if (evento.key === 'End') {
+      proximoIndice = ordemAbas.length - 1
+    } else {
+      return
+    }
+    evento.preventDefault()
+    const proximaAba = ordemAbas[proximoIndice]
+    selecionarAba(proximaAba)
+    referenciasAbas.current[proximaAba]?.focus()
   }
 
   return (
@@ -213,20 +257,58 @@ export default function Painel() {
           </span>
         </a>
         <div className="navegacao__titulo">ESPAÇO DE TRABALHO</div>
-        <nav aria-label="Navegação principal">
-          <a
-            className="navegacao__item navegacao__item--ativo"
-            href="#visao-geral"
-            aria-current="page"
+        <nav aria-label="Navegação principal" role="tablist" aria-orientation="vertical">
+          <button
+            ref={(elemento) => {
+              referenciasAbas.current['visao-geral'] = elemento
+            }}
+            className={`navegacao__item ${abaAtiva === 'visao-geral' ? 'navegacao__item--ativo' : ''}`}
+            type="button"
+            role="tab"
+            id="aba-visao-geral"
+            aria-label="Visão geral"
+            aria-controls="painel-visao-geral"
+            aria-selected={abaAtiva === 'visao-geral'}
+            tabIndex={abaAtiva === 'visao-geral' ? 0 : -1}
+            onClick={() => selecionarAba('visao-geral')}
+            onKeyDown={(evento) => navegarAbas(evento, 'visao-geral')}
           >
             <span className="navegacao__simbolo">▦</span>Visão geral
-          </a>
-          <a className="navegacao__item" href="#produtos">
+          </button>
+          <button
+            ref={(elemento) => {
+              referenciasAbas.current.produtos = elemento
+            }}
+            className={`navegacao__item ${abaAtiva === 'produtos' ? 'navegacao__item--ativo' : ''}`}
+            type="button"
+            role="tab"
+            id="aba-produtos"
+            aria-label="Produtos"
+            aria-controls="painel-produtos"
+            aria-selected={abaAtiva === 'produtos'}
+            tabIndex={abaAtiva === 'produtos' ? 0 : -1}
+            onClick={() => selecionarAba('produtos')}
+            onKeyDown={(evento) => navegarAbas(evento, 'produtos')}
+          >
             <span className="navegacao__simbolo">◫</span>Produtos
-          </a>
-          <a className="navegacao__item" href="#categorias">
+          </button>
+          <button
+            ref={(elemento) => {
+              referenciasAbas.current.categorias = elemento
+            }}
+            className={`navegacao__item ${abaAtiva === 'categorias' ? 'navegacao__item--ativo' : ''}`}
+            type="button"
+            role="tab"
+            id="aba-categorias"
+            aria-label="Categorias"
+            aria-controls="painel-categorias"
+            aria-selected={abaAtiva === 'categorias'}
+            tabIndex={abaAtiva === 'categorias' ? 0 : -1}
+            onClick={() => selecionarAba('categorias')}
+            onKeyDown={(evento) => navegarAbas(evento, 'categorias')}
+          >
             <span className="navegacao__simbolo">◷</span>Categorias
-          </a>
+          </button>
         </nav>
         <div className="barra-lateral__rodape">
           <div className="api-status" aria-live="polite">
@@ -248,7 +330,13 @@ export default function Painel() {
           <div className="cabecalho__contexto">
             <span>DataFlow</span>
             <span aria-hidden="true">/</span>
-            <strong>Visão geral</strong>
+            <strong>
+              {abaAtiva === 'visao-geral'
+                ? 'Visão geral'
+                : abaAtiva === 'produtos'
+                  ? 'Produtos'
+                  : 'Categorias'}
+            </strong>
           </div>
           <div className="cabecalho__acoes">
             {atualizadoEm && (
@@ -278,8 +366,20 @@ export default function Painel() {
           <div className="titulo-pagina">
             <div>
               <span className="sobretitulo">ANÁLISE DE VENDAS</span>
-              <h1>Visão geral</h1>
-              <p>Acompanhe o desempenho das suas vendas em um só lugar.</p>
+              <h1>
+                {abaAtiva === 'visao-geral'
+                  ? 'Visão geral'
+                  : abaAtiva === 'produtos'
+                    ? 'Produtos'
+                    : 'Categorias'}
+              </h1>
+              <p>
+                {abaAtiva === 'visao-geral'
+                  ? 'Acompanhe o desempenho das suas vendas em um só lugar.'
+                  : abaAtiva === 'produtos'
+                    ? 'Pesquise e compare os produtos no período selecionado.'
+                    : 'Compare receita, pedidos e unidades por categoria.'}
+              </p>
             </div>
             <div className="periodo-resumo">
               <span className="periodo-resumo__icone">
@@ -360,7 +460,7 @@ export default function Painel() {
             </button>
           </section>
 
-          <ImportarArquivos aoConcluir={atualizarPainel} />
+          {abaAtiva === 'visao-geral' && <ImportarArquivos aoConcluir={atualizarPainel} />}
 
           {!datasValidas && (
             <div className="aviso aviso--erro" role="alert">
@@ -389,190 +489,293 @@ export default function Painel() {
             </div>
           ) : (
             <>
-              {carregando && (
-                <div className="barra-atualizacao" role="status">
-                  Atualizando dados…
-                </div>
-              )}
-              <div className="grade-indicadores" aria-live="polite">
-                <CartaoIndicador
-                  titulo="Receita total"
-                  valor={formatarMoeda(resumo?.revenue ?? '0')}
-                  detalhe="No período selecionado"
-                  icone="vendas"
-                />
-                <CartaoIndicador
-                  titulo="Pedidos"
-                  valor={formatarQuantidade(resumo?.distinct_orders ?? 0)}
-                  detalhe="Pedidos únicos"
-                  icone="pedido"
-                />
-                <CartaoIndicador
-                  titulo="Ticket médio"
-                  valor={formatarMoeda(resumo?.average_order_value ?? null)}
-                  detalhe="Receita por pedido"
-                  icone="ticket"
-                />
-                <CartaoIndicador
-                  titulo="Itens vendidos"
-                  valor={formatarQuantidade(resumo?.total_quantity ?? 0)}
-                  detalhe="Unidades no período"
-                  icone="caixa"
-                />
-              </div>
-
-              {dados?.alerta && (
+              {abaAtiva === 'visao-geral' && (
                 <section
-                  className={`cartao-alerta ${dados.alerta.alert_triggered ? 'cartao-alerta--ativo' : ''}`}
-                  aria-label="Alerta de queda de receita"
+                  className="conteudo-aba"
+                  id="painel-visao-geral"
+                  role="tabpanel"
+                  aria-labelledby="aba-visao-geral"
+                  tabIndex={0}
                 >
-                  <span className="cartao-alerta__icone">
-                    <Icone nome="alerta" />
-                  </span>
-                  <div className="cartao-alerta__texto">
-                    <strong>
-                      {dados.alerta.alert_triggered
-                        ? 'Queda de receita identificada'
-                        : dados.alerta.decline_percentage === null
-                          ? 'Sem base para comparação'
-                          : Number(dados.alerta.decline_percentage) > 0
-                            ? 'Queda abaixo do limite de alerta'
-                            : 'Receita sem queda no período'}
-                    </strong>
-                    <span>
-                      {dados.alerta.decline_percentage === null
-                        ? `Sem receita no período comparativo (${formatarData(dados.alerta.comparison_start_date, { year: 'numeric' })} a ${formatarData(dados.alerta.comparison_end_date, { year: 'numeric' })}).`
-                        : Number(dados.alerta.decline_percentage) > 0
-                          ? `Queda de ${formatarPercentual(String(-Number(dados.alerta.decline_percentage)))} em relação ao período anterior. Atual: ${formatarMoeda(dados.alerta.current_revenue)}; anterior: ${formatarMoeda(dados.alerta.previous_revenue)}.`
-                          : `Receita igual ou maior que no período anterior. Atual: ${formatarMoeda(dados.alerta.current_revenue)}; anterior: ${formatarMoeda(dados.alerta.previous_revenue)}.`}
-                    </span>
-                  </div>
-                  <span
-                    className={`cartao-alerta__status ${dados.alerta.alert_triggered ? 'cartao-alerta__status--ativo' : Number(dados.alerta.decline_percentage ?? 0) > 0 ? 'cartao-alerta__status--monitorar' : ''}`}
-                  >
-                    {dados.alerta.alert_triggered
-                      ? 'ATENÇÃO'
-                      : dados.alerta.decline_percentage === null
-                        ? 'SEM BASE'
-                        : Number(dados.alerta.decline_percentage) > 0
-                          ? 'ACOMPANHAR'
-                          : 'SEM QUEDA'}
-                  </span>
-                </section>
-              )}
-
-              <section className="cartao cartao-estoque" aria-labelledby="titulo-estoque">
-                <div className="cartao__cabecalho">
-                  <div>
-                    <h2 id="titulo-estoque">Alertas de estoque</h2>
-                    <p>Produtos no limite mínimo ou sem unidades disponíveis</p>
-                  </div>
-                  {dados?.estoque.snapshot_available && (
-                    <span className="etiqueta-contagem">
-                      {formatarQuantidade(dados.estoque.total_alerts)} alertas
-                    </span>
+                  {carregando && (
+                    <div className="barra-atualizacao" role="status">
+                      Atualizando dados…
+                    </div>
                   )}
-                </div>
-                {!dados?.estoque.snapshot_available ? (
-                  <p className="estoque-vazio">
-                    Nenhum snapshot de estoque foi importado. Envie o arquivo de estoque pela rota
-                    PUT /api/v1/inventory na documentação da API.
-                  </p>
-                ) : (
-                  <>
-                    <div className="estoque-resumo" aria-label="Resumo do estoque">
-                      <span>
-                        <strong>{formatarQuantidade(dados.estoque.products_monitored)}</strong>{' '}
-                        produtos monitorados
+                  <div className="grade-indicadores" aria-live="polite">
+                    <CartaoIndicador
+                      titulo="Receita total"
+                      valor={formatarMoeda(resumo?.revenue ?? '0')}
+                      detalhe="No período selecionado"
+                      icone="vendas"
+                    />
+                    <CartaoIndicador
+                      titulo="Pedidos"
+                      valor={formatarQuantidade(resumo?.distinct_orders ?? 0)}
+                      detalhe="Pedidos únicos"
+                      icone="pedido"
+                    />
+                    <CartaoIndicador
+                      titulo="Ticket médio"
+                      valor={formatarMoeda(resumo?.average_order_value ?? null)}
+                      detalhe="Receita por pedido"
+                      icone="ticket"
+                    />
+                    <CartaoIndicador
+                      titulo="Itens vendidos"
+                      valor={formatarQuantidade(resumo?.total_quantity ?? 0)}
+                      detalhe="Unidades no período"
+                      icone="caixa"
+                    />
+                  </div>
+
+                  {dados?.alerta && (
+                    <section
+                      className={`cartao-alerta ${dados.alerta.alert_triggered ? 'cartao-alerta--ativo' : ''}`}
+                      aria-label="Alerta de queda de receita"
+                    >
+                      <span className="cartao-alerta__icone">
+                        <Icone nome="alerta" />
                       </span>
-                      <span>
-                        <strong>{formatarQuantidade(dados.estoque.low_stock_products)}</strong> com
-                        estoque baixo
+                      <div className="cartao-alerta__texto">
+                        <strong>
+                          {dados.alerta.alert_triggered
+                            ? 'Queda de receita identificada'
+                            : dados.alerta.decline_percentage === null
+                              ? 'Sem base para comparação'
+                              : Number(dados.alerta.decline_percentage) > 0
+                                ? 'Queda abaixo do limite de alerta'
+                                : 'Receita sem queda no período'}
+                        </strong>
+                        <span>
+                          {dados.alerta.decline_percentage === null
+                            ? `Sem receita no período comparativo (${formatarData(dados.alerta.comparison_start_date, { year: 'numeric' })} a ${formatarData(dados.alerta.comparison_end_date, { year: 'numeric' })}).`
+                            : Number(dados.alerta.decline_percentage) > 0
+                              ? `Queda de ${formatarPercentual(String(-Number(dados.alerta.decline_percentage)))} em relação ao período anterior. Atual: ${formatarMoeda(dados.alerta.current_revenue)}; anterior: ${formatarMoeda(dados.alerta.previous_revenue)}.`
+                              : `Receita igual ou maior que no período anterior. Atual: ${formatarMoeda(dados.alerta.current_revenue)}; anterior: ${formatarMoeda(dados.alerta.previous_revenue)}.`}
+                        </span>
+                      </div>
+                      <span
+                        className={`cartao-alerta__status ${dados.alerta.alert_triggered ? 'cartao-alerta__status--ativo' : Number(dados.alerta.decline_percentage ?? 0) > 0 ? 'cartao-alerta__status--monitorar' : ''}`}
+                      >
+                        {dados.alerta.alert_triggered
+                          ? 'ATENÇÃO'
+                          : dados.alerta.decline_percentage === null
+                            ? 'SEM BASE'
+                            : Number(dados.alerta.decline_percentage) > 0
+                              ? 'ACOMPANHAR'
+                              : 'SEM QUEDA'}
                       </span>
+                    </section>
+                  )}
+
+                  <section className="cartao cartao-estoque" aria-labelledby="titulo-estoque">
+                    <div className="cartao__cabecalho">
+                      <div>
+                        <h2 id="titulo-estoque">Alertas de estoque</h2>
+                        <p>Produtos no limite mínimo ou sem unidades disponíveis</p>
+                      </div>
+                      {dados?.estoque.snapshot_available && (
+                        <span className="etiqueta-contagem">
+                          {formatarQuantidade(dados.estoque.total_alerts)} alertas
+                        </span>
+                      )}
+                    </div>
+                    {!dados?.estoque.snapshot_available ? (
+                      <p className="estoque-vazio">
+                        Nenhum snapshot de estoque foi importado. Envie o arquivo de estoque pela
+                        rota PUT /api/v1/inventory na documentação da API.
+                      </p>
+                    ) : (
+                      <>
+                        <div className="estoque-resumo" aria-label="Resumo do estoque">
+                          <span>
+                            <strong>{formatarQuantidade(dados.estoque.products_monitored)}</strong>{' '}
+                            produtos monitorados
+                          </span>
+                          <span>
+                            <strong>{formatarQuantidade(dados.estoque.low_stock_products)}</strong>{' '}
+                            com estoque baixo
+                          </span>
+                          <span>
+                            <strong>
+                              {formatarQuantidade(dados.estoque.out_of_stock_products)}
+                            </strong>{' '}
+                            esgotados
+                          </span>
+                        </div>
+                        <TabelaEstoque itens={dados.estoque.items} />
+                        {dados.estoque.snapshot_updated_at && (
+                          <small className="estoque-atualizacao">
+                            Saldo informado em{' '}
+                            {new Intl.DateTimeFormat('pt-BR', {
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                            }).format(new Date(dados.estoque.snapshot_updated_at))}
+                          </small>
+                        )}
+                      </>
+                    )}
+                  </section>
+
+                  {resumo && Number(resumo.revenue) === 0 && !erro && (
+                    <div className="aviso aviso--neutro">
                       <span>
-                        <strong>{formatarQuantidade(dados.estoque.out_of_stock_products)}</strong>{' '}
-                        esgotados
+                        Não encontramos vendas nesse recorte. Ajuste o período ou importe os dados
+                        de exemplo.
+                      </span>
+                      <a href={`${enderecoApi}/docs`} target="_blank" rel="noreferrer">
+                        Abrir documentação da API ↗
+                      </a>
+                    </div>
+                  )}
+
+                  <div className="grade-analises">
+                    <section className="cartao" aria-labelledby="titulo-evolucao">
+                      <div className="cartao__cabecalho">
+                        <div>
+                          <h2 id="titulo-evolucao">Evolução da receita</h2>
+                          <p>Vendas diárias no período selecionado</p>
+                        </div>
+                        <span className="legenda">
+                          <i /> Receita
+                        </span>
+                      </div>
+                      <GraficoEvolucao
+                        dados={dados?.indicadores.daily_evolution ?? []}
+                        dataInicial={filtros.dataInicial}
+                        dataFinal={filtros.dataFinal}
+                      />
+                    </section>
+                    <section className="cartao" aria-labelledby="titulo-categorias">
+                      <div className="cartao__cabecalho">
+                        <div>
+                          <h2 id="titulo-categorias">Por categoria</h2>
+                          <p>Participação por receita</p>
+                        </div>
+                        <span className="cartao__mais" aria-hidden="true">
+                          •••
+                        </span>
+                      </div>
+                      <ListaCategorias categorias={dados?.indicadores.by_category ?? []} />
+                    </section>
+                  </div>
+
+                  <section className="cartao cartao-produtos" aria-labelledby="titulo-produtos">
+                    <div className="cartao__cabecalho">
+                      <div>
+                        <h2 id="titulo-produtos">Produtos em destaque</h2>
+                        <p>Os cinco produtos com maior receita no período</p>
+                      </div>
+                      <span className="etiqueta-contagem">
+                        {formatarQuantidade(dados?.indicadores.by_product.length ?? 0)} produtos
                       </span>
                     </div>
-                    <TabelaEstoque itens={dados.estoque.items} />
-                    {dados.estoque.snapshot_updated_at && (
-                      <small className="estoque-atualizacao">
-                        Saldo informado em{' '}
-                        {new Intl.DateTimeFormat('pt-BR', {
-                          dateStyle: 'short',
-                          timeStyle: 'short',
-                        }).format(new Date(dados.estoque.snapshot_updated_at))}
-                      </small>
-                    )}
-                  </>
-                )}
-              </section>
+                    <TabelaProdutos produtos={dados?.indicadores.by_product ?? []} />
+                  </section>
 
-              {resumo && Number(resumo.revenue) === 0 && !erro && (
-                <div className="aviso aviso--neutro">
-                  <span>
-                    Não encontramos vendas nesse recorte. Ajuste o período ou importe os dados de
-                    exemplo.
-                  </span>
-                  <a href={`${enderecoApi}/docs`} target="_blank" rel="noreferrer">
-                    Abrir documentação da API ↗
-                  </a>
-                </div>
+                  <footer className="rodape-painel">
+                    <span>DataFlow Analytics</span>
+                    <span>Dados em {dados?.indicadores.time_zone ?? 'America/Sao_Paulo'}</span>
+                    <span>Indicadores baseados em vendas importadas</span>
+                  </footer>
+                </section>
               )}
 
-              <div className="grade-analises">
-                <section className="cartao" aria-labelledby="titulo-evolucao">
-                  <div className="cartao__cabecalho">
-                    <div>
-                      <h2 id="titulo-evolucao">Evolução da receita</h2>
-                      <p>Vendas diárias no período selecionado</p>
+              {abaAtiva === 'produtos' && (
+                <section
+                  className="conteudo-aba"
+                  id="painel-produtos"
+                  role="tabpanel"
+                  aria-labelledby="aba-produtos"
+                  tabIndex={0}
+                >
+                  <div className="resumo-dimensao">
+                    <article className="resumo-dimensao__cartao">
+                      <span>Produtos no período</span>
+                      <strong>
+                        {formatarQuantidade(dados?.indicadores.by_product.length ?? 0)}
+                      </strong>
+                    </article>
+                    <article className="resumo-dimensao__cartao">
+                      <span>Receita total</span>
+                      <strong>{formatarMoeda(resumo?.revenue ?? '0')}</strong>
+                    </article>
+                    <article className="resumo-dimensao__cartao">
+                      <span>Unidades vendidas</span>
+                      <strong>{formatarQuantidade(resumo?.total_quantity ?? 0)}</strong>
+                    </article>
+                  </div>
+                  <section
+                    className="cartao cartao-produtos"
+                    aria-labelledby="titulo-lista-produtos"
+                  >
+                    <div className="cartao__cabecalho cabecalho-dimensao">
+                      <div>
+                        <h2 id="titulo-lista-produtos">Desempenho por produto</h2>
+                        <p>Ordenado pela receita no período selecionado</p>
+                      </div>
+                      <label className="busca-produto">
+                        <span>Buscar produto</span>
+                        <input
+                          type="search"
+                          value={buscaProduto}
+                          onChange={(evento) => setBuscaProduto(evento.target.value)}
+                          placeholder="Nome ou código"
+                          aria-label="Buscar produto por nome ou código"
+                        />
+                      </label>
                     </div>
-                    <span className="legenda">
-                      <i /> Receita
-                    </span>
-                  </div>
-                  <GraficoEvolucao
-                    dados={dados?.indicadores.daily_evolution ?? []}
-                    dataInicial={filtros.dataInicial}
-                    dataFinal={filtros.dataFinal}
-                  />
+                    <p className="resultado-busca" aria-live="polite">
+                      {formatarQuantidade(produtosFiltrados.length)}{' '}
+                      {produtosFiltrados.length === 1
+                        ? 'produto encontrado'
+                        : 'produtos encontrados'}
+                    </p>
+                    <TabelaProdutos
+                      produtos={produtosFiltrados}
+                      limite={produtosFiltrados.length}
+                    />
+                  </section>
                 </section>
-                <section className="cartao" id="categorias" aria-labelledby="titulo-categorias">
-                  <div className="cartao__cabecalho">
-                    <div>
-                      <h2 id="titulo-categorias">Por categoria</h2>
-                      <p>Participação por receita</p>
+              )}
+
+              {abaAtiva === 'categorias' && (
+                <section
+                  className="conteudo-aba conteudo-aba--categorias"
+                  id="painel-categorias"
+                  role="tabpanel"
+                  aria-labelledby="aba-categorias"
+                  tabIndex={0}
+                >
+                  <div className="resumo-dimensao">
+                    <article className="resumo-dimensao__cartao">
+                      <span>Categorias no período</span>
+                      <strong>
+                        {formatarQuantidade(dados?.indicadores.by_category.length ?? 0)}
+                      </strong>
+                    </article>
+                    <article className="resumo-dimensao__cartao">
+                      <span>Receita total</span>
+                      <strong>{formatarMoeda(resumo?.revenue ?? '0')}</strong>
+                    </article>
+                    <article className="resumo-dimensao__cartao">
+                      <span>Pedidos distintos</span>
+                      <strong>{formatarQuantidade(resumo?.distinct_orders ?? 0)}</strong>
+                    </article>
+                  </div>
+                  <section className="cartao" aria-labelledby="titulo-resumo-categorias">
+                    <div className="cartao__cabecalho">
+                      <div>
+                        <h2 id="titulo-resumo-categorias">Participação por receita</h2>
+                        <p>Receita e unidades vendidas por categoria</p>
+                      </div>
                     </div>
-                    <span className="cartao__mais" aria-hidden="true">
-                      •••
-                    </span>
-                  </div>
-                  <ListaCategorias categorias={dados?.indicadores.by_category ?? []} />
+                    <ListaCategorias categorias={dados?.indicadores.by_category ?? []} />
+                    <TabelaCategorias categorias={dados?.indicadores.by_category ?? []} />
+                  </section>
                 </section>
-              </div>
-
-              <section
-                className="cartao cartao-produtos"
-                id="produtos"
-                aria-labelledby="titulo-produtos"
-              >
-                <div className="cartao__cabecalho">
-                  <div>
-                    <h2 id="titulo-produtos">Produtos em destaque</h2>
-                    <p>Os cinco produtos com maior receita no período</p>
-                  </div>
-                  <span className="etiqueta-contagem">
-                    {formatarQuantidade(dados?.indicadores.by_product.length ?? 0)} produtos
-                  </span>
-                </div>
-                <TabelaProdutos produtos={dados?.indicadores.by_product ?? []} />
-              </section>
-
-              <footer className="rodape-painel">
-                <span>DataFlow Analytics</span>
-                <span>Dados em {dados?.indicadores.time_zone ?? 'America/Sao_Paulo'}</span>
-                <span>Indicadores baseados em vendas importadas</span>
-              </footer>
+              )}
             </>
           )}
         </section>

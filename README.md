@@ -19,8 +19,9 @@ Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos 
 - [x] **11. Dashboard** — interface React responsiva conectada à API, com filtros, indicadores, gráficos, alertas e estados de carregamento, erro e vazio.
 - [x] **12. Alertas de estoque** — importação independente de snapshot CSV, consulta de produtos no limite ou esgotados, filtros dimensionais, integração ao dashboard e amostras ampliadas.
 - [x] **13. Importação no dashboard** — envio de CSVs de vendas e estoque, resumo dos resultados, erros de validação e atualização dos indicadores.
-- [ ] **14. Histórico de estoque** — guardar snapshots e comparar os saldos entre importações; proposta e critérios em `docs/proposta-historico-estoque.md`.
-- [ ] **15. Materiais de publicação** — capturas reais e revisão final da apresentação do portfólio.
+- [x] **14. Abas analíticas do dashboard** — visão geral, lista pesquisável de produtos e análise de categorias com navegação por teclado.
+- [ ] **15. Histórico de estoque** — guardar snapshots e comparar os saldos entre importações; proposta e critérios em `docs/proposta-historico-estoque.md`.
+- [ ] **16. Materiais de publicação** — capturas reais e revisão final da apresentação do portfólio.
 
 ## Objetivo
 
