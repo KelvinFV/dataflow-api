@@ -123,3 +123,67 @@ def teste_limite_de_upload_e_consulta_de_id_inexistente(
 
     assert consulta.status_code == 404
     assert grande.status_code == 413
+
+
+def teste_importa_snapshot_e_consulta_alertas_com_filtros(
+    cliente: tuple[TestClient, Session],
+) -> None:
+    test_client, _ = cliente
+    conteudo = (
+        "product_id,product_name,category,quantity_available,reorder_point\n"
+        "p-1,Café,Mercearia,0,5\n"
+        "p-2,Chá,Bebidas,3,3\n"
+        "p-3,Mel,Mercearia,8,4\n"
+    ).encode()
+
+    importacao = test_client.put(
+        "/api/v1/inventory", files={"arquivo": ("estoque.csv", conteudo, "text/csv")}
+    )
+    alertas = test_client.get("/api/v1/inventory/alerts")
+    filtrados = test_client.get("/api/v1/inventory/alerts?category=Mercearia")
+
+    assert importacao.status_code == 200
+    assert importacao.json() == {
+        "products_imported": 3,
+        "low_stock_products": 1,
+        "out_of_stock_products": 1,
+    }
+    assert alertas.json()["snapshot_available"] is True
+    assert alertas.json()["products_monitored"] == 3
+    assert alertas.json()["total_alerts"] == 2
+    assert [item["status"] for item in alertas.json()["items"]] == ["OUT_OF_STOCK", "LOW_STOCK"]
+    assert filtrados.json()["products_monitored"] == 2
+    assert filtrados.json()["total_alerts"] == 1
+
+
+def teste_snapshot_invalido_preserva_estoque_anterior(
+    cliente: tuple[TestClient, Session],
+) -> None:
+    test_client, _ = cliente
+    valido = (
+        "product_id,product_name,category,quantity_available,reorder_point\n"
+        "p-1,Café,Mercearia,2,5\n"
+    ).encode()
+    invalido = (
+        "product_id,product_name,category,quantity_available,reorder_point\np-2,Chá,Bebidas,-1,5\n"
+    ).encode()
+    test_client.put("/api/v1/inventory", files={"arquivo": ("estoque.csv", valido, "text/csv")})
+
+    resposta = test_client.put(
+        "/api/v1/inventory", files={"arquivo": ("estoque-invalido.csv", invalido, "text/csv")}
+    )
+
+    assert resposta.status_code == 422
+    assert test_client.get("/api/v1/inventory/alerts").json()["items"][0]["product_id"] == "p-1"
+
+
+def teste_consulta_sem_snapshot_distingue_filtro_sem_resultado(
+    cliente: tuple[TestClient, Session],
+) -> None:
+    test_client, _ = cliente
+
+    resposta = test_client.get("/api/v1/inventory/alerts?category=Mercearia")
+
+    assert resposta.status_code == 200
+    assert resposta.json()["snapshot_available"] is False
+    assert resposta.json()["products_monitored"] == 0

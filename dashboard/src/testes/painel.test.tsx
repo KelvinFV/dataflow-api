@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Painel from '../painel'
 
 const indicadores = {
-  start_date: '2026-11-01',
-  end_date: '2026-11-20',
+  start_date: '2026-12-01',
+  end_date: '2026-12-04',
   time_zone: 'America/Sao_Paulo',
   summary: {
     revenue: '3328.55',
@@ -38,6 +38,26 @@ const alerta = {
   comparison_end_date: '2026-10-31',
 }
 
+const alertasEstoque = {
+  snapshot_available: true,
+  products_monitored: 50,
+  snapshot_updated_at: '2026-12-04T10:00:00-03:00',
+  total_alerts: 13,
+  out_of_stock_products: 3,
+  low_stock_products: 10,
+  items: [
+    {
+      product_id: 'SKU-AMPLIADO-002',
+      product_name: 'Chocolate 70% cacau',
+      category: 'Mercearia',
+      quantity_available: 0,
+      reorder_point: 7,
+      status: 'OUT_OF_STOCK',
+      updated_at: '2026-12-04T10:00:00-03:00',
+    },
+  ],
+}
+
 function criarResposta(conteudo: unknown, status = 200) {
   return new Response(JSON.stringify(conteudo), {
     status,
@@ -51,7 +71,8 @@ describe('painel de vendas', () => {
       'fetch',
       vi.fn(async (entrada: RequestInfo | URL) => {
         const endereco = String(entrada)
-        if (endereco.includes('/alerts?')) return criarResposta(alerta)
+        if (endereco.includes('/api/v1/inventory/alerts')) return criarResposta(alertasEstoque)
+        if (endereco.includes('/api/v1/alerts?')) return criarResposta(alerta)
         return criarResposta(indicadores)
       }),
     )
@@ -67,6 +88,9 @@ describe('painel de vendas', () => {
     expect(screen.getByRole('option', { name: 'Mercearia' })).toBeInTheDocument()
     expect(screen.getByText('Queda abaixo do limite de alerta')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Evolução diária da receita' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Alertas de estoque' })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Chocolate 70% cacau/ })).toBeInTheDocument()
+    expect(screen.getByText('Esgotado')).toBeInTheDocument()
   })
 
   it('envia as dimensões selecionadas para a API', async () => {
@@ -85,6 +109,11 @@ describe('painel de vendas', () => {
       expect(
         chamadas.some((url) => url.includes('/alerts?') && url.includes('category=Mercearia')),
       ).toBe(true)
+      expect(
+        chamadas.some(
+          (url) => url.includes('/inventory/alerts?') && url.includes('category=Mercearia'),
+        ),
+      ).toBe(true)
     })
   })
 
@@ -101,6 +130,31 @@ describe('painel de vendas', () => {
     expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
   })
 
+  it('orienta a importar estoque quando ainda não existe um snapshot', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (entrada: RequestInfo | URL) =>
+        String(entrada).includes('/api/v1/inventory/alerts')
+          ? criarResposta({
+              snapshot_available: false,
+              products_monitored: 0,
+              snapshot_updated_at: null,
+              total_alerts: 0,
+              out_of_stock_products: 0,
+              low_stock_products: 0,
+              items: [],
+            })
+          : String(entrada).includes('/api/v1/alerts?')
+            ? criarResposta(alerta)
+            : criarResposta(indicadores),
+      ),
+    )
+
+    render(<Painel />)
+
+    expect(await screen.findByText(/Nenhum snapshot de estoque foi importado/)).toBeInTheDocument()
+  })
+
   it('mostra estado vazio se o período não tiver vendas', async () => {
     const semVendas = {
       ...indicadores,
@@ -113,9 +167,11 @@ describe('painel de vendas', () => {
       'fetch',
       vi.fn(async (entrada: RequestInfo | URL) =>
         criarResposta(
-          String(entrada).includes('/alerts?')
-            ? { ...alerta, current_revenue: '0', previous_revenue: '0', decline_percentage: null }
-            : semVendas,
+          String(entrada).includes('/api/v1/inventory/alerts')
+            ? alertasEstoque
+            : String(entrada).includes('/api/v1/alerts?')
+              ? { ...alerta, current_revenue: '0', previous_revenue: '0', decline_percentage: null }
+              : semVendas,
         ),
       ),
     )

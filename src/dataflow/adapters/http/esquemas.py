@@ -108,3 +108,35 @@ class RespostaAlertaReceita(BaseModel):
     decline_percentage: Decimal | None
     threshold_percentage: Decimal
     alert_triggered: bool
+
+
+class ResultadoImportacaoEstoque(BaseModel):
+    """Resumo do snapshot completo de estoque substituído."""
+
+    products_imported: int
+    low_stock_products: int
+    out_of_stock_products: int
+
+
+class ItemAlertaEstoque(BaseModel):
+    """Produto cujo saldo atual alcançou o limite mínimo."""
+
+    product_id: str
+    product_name: str
+    category: str
+    quantity_available: int
+    reorder_point: int
+    status: str
+    updated_at: datetime
+
+
+class ListaAlertasEstoque(BaseModel):
+    """Alertas atuais de estoque após a aplicação dos filtros."""
+
+    snapshot_available: bool
+    products_monitored: int
+    snapshot_updated_at: datetime | None
+    total_alerts: int
+    out_of_stock_products: int
+    low_stock_products: int
+    items: list[ItemAlertaEstoque]

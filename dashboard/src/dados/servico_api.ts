@@ -52,6 +52,26 @@ export type RespostaAlerta = {
   comparison_end_date: string
 }
 
+export type ItemAlertaEstoque = {
+  product_id: string
+  product_name: string
+  category: string
+  quantity_available: number
+  reorder_point: number
+  status: 'LOW_STOCK' | 'OUT_OF_STOCK'
+  updated_at: string
+}
+
+export type RespostaAlertasEstoque = {
+  snapshot_available: boolean
+  products_monitored: number
+  snapshot_updated_at: string | null
+  total_alerts: number
+  out_of_stock_products: number
+  low_stock_products: number
+  items: ItemAlertaEstoque[]
+}
+
 export const enderecoApi = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 async function obterJson<T>(caminho: string, sinal: AbortSignal): Promise<T> {
@@ -109,4 +129,15 @@ export function consultarAlerta(
   sinal: AbortSignal,
 ): Promise<RespostaAlerta> {
   return obterJson(`/api/v1/alerts?${montarParametros(filtros)}`, sinal)
+}
+
+export function consultarAlertasEstoque(
+  filtros: FiltrosPainel,
+  sinal: AbortSignal,
+): Promise<RespostaAlertasEstoque> {
+  const parametros = new URLSearchParams()
+  if (filtros.identificadorProduto) parametros.set('product_id', filtros.identificadorProduto)
+  if (filtros.categoria) parametros.set('category', filtros.categoria)
+  const consulta = parametros.size ? `?${parametros.toString()}` : ''
+  return obterJson(`/api/v1/inventory/alerts${consulta}`, sinal)
 }

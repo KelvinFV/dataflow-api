@@ -2,7 +2,7 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** em desenvolvimento. A API oferece health check, ingestão e validação de CSV, persistência de importações, consulta de erros, indicadores e alertas de queda de receita. A importação por CLI e o dashboard React de vendas estão disponíveis.
+> **Status:** em desenvolvimento. A API oferece importação e análise de vendas, alertas de queda de receita, importação de snapshot de estoque e alertas de saldo baixo. A CLI e o dashboard React apresentam essas informações.
 
 ## Etapas de implementação
 
@@ -13,10 +13,11 @@ Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos 
 - [x] **5. API de importações** — upload, consulta de execução e consulta de erros, com limite de tamanho.
 - [x] **6. Indicadores de vendas** — receita, pedidos, ticket médio, evolução diária e agrupamentos por produto e categoria.
 - [x] **7. Alertas determinísticos** — comparação com período anterior equivalente e limite de queda configurável.
-- [x] **8. Testes automatizados** — testes unitários e de integração para CSV, importações, indicadores, alertas, logs e CLI; última execução registrada: 31 testes aprovados.
+- [x] **8. Testes automatizados** — testes unitários e de integração para CSV, importações, indicadores, alertas, estoque, logs e CLI; última execução: 40 testes aprovados.
 - [x] **9. Interface de linha de comando** — comando instalável que importa CSV reutilizando validação, persistência e idempotência.
 - [x] **10. Revisão final do backend** — suíte de testes, lint, formatação, configuração do Compose, build da API, documentação da API e limitações revisados.
 - [x] **11. Dashboard** — interface React responsiva conectada à API, com filtros, indicadores, gráficos, alertas e estados de carregamento, erro e vazio.
+- [x] **12. Alertas de estoque** — importação independente de snapshot CSV, consulta de produtos no limite ou esgotados, filtros dimensionais, integração ao dashboard e amostras ampliadas.
 
 ## Objetivo
 
@@ -37,8 +38,7 @@ Demonstrar uma aplicação backend em Python que processa dados em lote com regr
 - Machine learning ou previsões apresentadas como inteligência artificial.
 - Interface web não fazia parte da primeira versão do backend; o dashboard final do DataFlow está descrito em seção própria.
 - Integração direta com StockFlow ou outros sistemas externos.
-- Gestão de pedidos, produtos ou estoque.
-- Alertas de estoque, que exigiriam uma fonte de dados de inventário.
+- Gestão operacional de pedidos, produtos ou movimentações de estoque.
 
 ## Arquivo CSV
 
@@ -78,6 +78,8 @@ Cada execução guarda o SHA-256, nome do arquivo, estado final, contagem de lin
 | `GET` | `/api/v1/imports/{import_id}/errors` | Consulta os erros detalhados de validação |
 | `GET` | `/api/v1/metrics` | Consulta indicadores por período e filtros de produto/categoria |
 | `GET` | `/api/v1/alerts` | Compara a receita com o período anterior e avalia o limite de queda |
+| `PUT` | `/api/v1/inventory` | Valida e substitui o snapshot completo enviado no campo multipart `arquivo` |
+| `GET` | `/api/v1/inventory/alerts` | Lista produtos no limite ou abaixo dele; filtros opcionais `product_id` e `category` |
 | `GET` | `/health` | Verifica se o processo HTTP está respondendo |
 
 O primeiro envio retorna `201 Created`. O mesmo conteúdo reenviado retorna `200 OK` com `duplicate: true` e o identificador da execução já existente. Um CSV estruturalmente inválido também recebe uma execução persistida com estado `FAILED`; linhas inválidas dentro de um arquivo legível resultam em `COMPLETED_WITH_ERRORS`. Arquivos acima de 10 MiB recebem `413 Request Entity Too Large` e não são persistidos.
@@ -98,6 +100,16 @@ curl.exe http://localhost:8000/api/v1/imports/ID_DA_IMPORTACAO/errors
 O CSV de exemplo contém dados sintéticos: 60 linhas de venda distribuídas em 20 pedidos, com três itens por pedido, 15 produtos e seis categorias. As datas cobrem o período de 1 a 20 de novembro de 2026, com fuso `-03:00`. A soma de `quantity × unit_price` é `R$ 3.328,55`. Não há dados de clientes reais.
 
 O arquivo foi importado pela API: as 60 linhas foram aceitas, nenhuma foi rejeitada e a consulta de erros retornou uma lista vazia. O reenvio do mesmo conteúdo retornou `200 OK` com `duplicate: true`.
+
+### Amostra ampliada
+
+`exemplos/vendas_exemplo_ampliado.csv` é uma amostra sintética determinística com 200 linhas em 50 pedidos, 50 produtos distribuídos em 10 categorias e datas de 1 a 4 de dezembro de 2026. A receita total é `R$ 20.887,50`. O CSV original permanece disponível. Para recriar as amostras ampliadas, execute `python scripts/gerar_arquivos_demonstracao.py`.
+
+### CSV de estoque
+
+O estoque usa o arquivo separado `exemplos/estoque_exemplo.csv`, com `product_id`, `product_name`, `category`, `quantity_available` e `reorder_point`. Saldos e limites são inteiros não negativos. A importação substitui atomicamente o snapshot atual inteiro; se o CSV for inválido, o saldo anterior é preservado. Há alerta quando `quantity_available <= reorder_point`; saldo zero é classificado como esgotado. Importar vendas não deduz unidades do estoque, pois ainda não há registro de movimentações.
+
+O exemplo contém 50 produtos, dos quais 13 estão no limite ou abaixo dele, incluindo três esgotados. Seus identificadores correspondem aos da amostra ampliada de vendas.
 
 ## Indicadores
 
@@ -128,6 +140,18 @@ Exemplo:
 ```powershell
 curl.exe "http://localhost:8000/api/v1/alerts?start_date=2026-11-01&end_date=2026-11-07"
 ```
+
+### Importar e consultar alertas de estoque
+
+Importe o snapshot independente e consulte itens que precisam de reposição:
+
+```powershell
+curl.exe -X PUT -F "arquivo=@exemplos/estoque_exemplo.csv" http://localhost:8000/api/v1/inventory
+curl.exe "http://localhost:8000/api/v1/inventory/alerts"
+curl.exe "http://localhost:8000/api/v1/inventory/alerts?category=Mercearia"
+```
+
+A resposta informa se existe snapshot, quantos produtos correspondem aos filtros, data da atualização, totais de alertas e itens. No dashboard, produto e categoria também filtram o saldo atual; datas não se aplicam ao estoque.
 
 ## Logs
 

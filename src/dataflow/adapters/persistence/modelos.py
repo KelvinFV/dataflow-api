@@ -96,3 +96,22 @@ class ImportedSalesLine(Base):
     unit_price: Mapped[Decimal] = mapped_column(Numeric(), nullable=False)
 
     import_run: Mapped[ImportRun] = relationship(back_populates="sales_lines")
+
+
+class InventarioProduto(Base):
+    """Último saldo informado para cada produto no snapshot completo."""
+
+    __tablename__ = "inventory_items"
+    __table_args__ = (
+        CheckConstraint("quantity_available >= 0", name="ck_inventory_quantity_nonnegative"),
+        CheckConstraint("reorder_point >= 0", name="ck_inventory_reorder_point_nonnegative"),
+    )
+
+    product_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    product_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    category: Mapped[str] = mapped_column(String(255), nullable=False)
+    quantity_available: Mapped[int] = mapped_column(Integer, nullable=False)
+    reorder_point: Mapped[int] = mapped_column(Integer, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )

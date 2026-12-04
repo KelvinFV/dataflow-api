@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   consultarAlerta,
+  consultarAlertasEstoque,
   consultarIndicadores,
   consultarOpcoesDimensoes,
   enderecoApi,
   type FiltrosPainel,
   type RespostaAlerta,
+  type RespostaAlertasEstoque,
   type RespostaIndicadores,
 } from './dados/servico_api'
 import { GraficoEvolucao } from './componentes/GraficoEvolucao'
 import { ListaCategorias, TabelaProdutos } from './componentes/TabelaDesempenho'
+import { TabelaEstoque } from './componentes/TabelaEstoque'
 import {
   formatarData,
   formatarMoeda,
@@ -21,14 +24,15 @@ import './painel.css'
 type DadosPainel = {
   indicadores: RespostaIndicadores
   alerta: RespostaAlerta
+  estoque: RespostaAlertasEstoque
   opcoes: RespostaIndicadores
 }
 
 type ResultadoConsulta = { chave: string; erro: string | null }
 
 const filtrosIniciais: FiltrosPainel = {
-  dataInicial: '2026-11-01',
-  dataFinal: '2026-11-20',
+  dataInicial: '2026-12-01',
+  dataFinal: '2026-12-04',
 }
 
 function Icone({
@@ -167,9 +171,10 @@ export default function Painel() {
       consultarIndicadores(filtros, controlador.signal),
       consultarOpcoesDimensoes(filtros, controlador.signal),
       consultarAlerta(filtros, controlador.signal),
+      consultarAlertasEstoque(filtros, controlador.signal),
     ])
-      .then(([indicadores, opcoes, alerta]) => {
-        setDados({ indicadores, opcoes, alerta })
+      .then(([indicadores, opcoes, alerta, estoque]) => {
+        setDados({ indicadores, opcoes, alerta, estoque })
         setAtualizadoEm(new Date())
         setResultadoConsulta({ chave, erro: null })
       })
@@ -452,6 +457,53 @@ export default function Painel() {
                   </span>
                 </section>
               )}
+
+              <section className="cartao cartao-estoque" aria-labelledby="titulo-estoque">
+                <div className="cartao__cabecalho">
+                  <div>
+                    <h2 id="titulo-estoque">Alertas de estoque</h2>
+                    <p>Produtos no limite mínimo ou sem unidades disponíveis</p>
+                  </div>
+                  {dados?.estoque.snapshot_available && (
+                    <span className="etiqueta-contagem">
+                      {formatarQuantidade(dados.estoque.total_alerts)} alertas
+                    </span>
+                  )}
+                </div>
+                {!dados?.estoque.snapshot_available ? (
+                  <p className="estoque-vazio">
+                    Nenhum snapshot de estoque foi importado. Envie o arquivo de estoque pela rota
+                    PUT /api/v1/inventory na documentação da API.
+                  </p>
+                ) : (
+                  <>
+                    <div className="estoque-resumo" aria-label="Resumo do estoque">
+                      <span>
+                        <strong>{formatarQuantidade(dados.estoque.products_monitored)}</strong>{' '}
+                        produtos monitorados
+                      </span>
+                      <span>
+                        <strong>{formatarQuantidade(dados.estoque.low_stock_products)}</strong> com
+                        estoque baixo
+                      </span>
+                      <span>
+                        <strong>{formatarQuantidade(dados.estoque.out_of_stock_products)}</strong>{' '}
+                        esgotados
+                      </span>
+                    </div>
+                    <TabelaEstoque itens={dados.estoque.items} />
+                    {dados.estoque.snapshot_updated_at && (
+                      <small className="estoque-atualizacao">
+                        Saldo informado em{' '}
+                        {new Intl.DateTimeFormat('pt-BR', {
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                        }).format(new Date(dados.estoque.snapshot_updated_at))}
+                      </small>
+                    )}
+                  </>
+                )}
+              </section>
 
               {resumo && Number(resumo.revenue) === 0 && !erro && (
                 <div className="aviso aviso--neutro">

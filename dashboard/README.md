@@ -32,7 +32,7 @@ Interface React responsiva para consultar os indicadores e alertas de vendas da 
 
 O Vite encaminha `/api`, `/docs`, `/openapi.json` e `/health` para a API local. Para usar outro endereço, copie `.env.example` para `.env.local` e ajuste `DATAFLOW_API_PROXY_TARGET`. Em uma instalação publicada, configure `VITE_API_URL` com a URL acessível pelo navegador.
 
-O período inicial do painel corresponde ao CSV de demonstração (`2026-11-01` a `2026-11-20`). Importe `exemplos/vendas_exemplo.csv` pela API se esse intervalo ainda não tiver dados no banco.
+O período inicial do painel corresponde ao CSV ampliado (`2026-12-01` a `2026-12-04`). Importe `exemplos/vendas_exemplo_ampliado.csv` pela API para visualizar 50 produtos e 200 linhas de venda. Para preencher os alertas, importe também `exemplos/estoque_exemplo.csv` pela rota `PUT /api/v1/inventory`. A importação de vendas não altera os saldos de estoque.
 
 ## Testes e build
 
@@ -50,5 +50,6 @@ npm run build
 - Evolução diária da receita.
 - Receita por categoria e cinco produtos com maior receita.
 - Comparação de queda de receita em relação ao período anterior equivalente.
+- Alertas de estoque baixo e produtos esgotados, com filtros por produto e categoria.
 
 Os valores e filtros são fornecidos pela API. O dashboard não duplica as regras de cálculo do backend. Os dados são exibidos no fuso informado pela API (`America/Sao_Paulo`).

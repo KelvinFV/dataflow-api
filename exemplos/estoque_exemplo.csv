@@ -1,0 +1,51 @@
+product_id,product_name,category,quantity_available,reorder_point
+SKU-AMPLIADO-001,Café especial,Mercearia,4,6
+SKU-AMPLIADO-002,Chocolate 70% cacau,Mercearia,0,7
+SKU-AMPLIADO-003,Chá de folhas,Mercearia,7,8
+SKU-AMPLIADO-004,Biscoito artesanal,Mercearia,7,9
+SKU-AMPLIADO-005,Mel silvestre,Mercearia,0,10
+SKU-AMPLIADO-006,Suco integral,Bebidas,4,5
+SKU-AMPLIADO-007,Café em cápsulas,Bebidas,4,6
+SKU-AMPLIADO-008,Chá gelado,Bebidas,4,7
+SKU-AMPLIADO-009,Xarope de baunilha,Bebidas,0,8
+SKU-AMPLIADO-010,Água com gás,Bebidas,7,9
+SKU-AMPLIADO-011,Caneca de cerâmica,Casa,15,10
+SKU-AMPLIADO-012,Pote hermético,Casa,11,5
+SKU-AMPLIADO-013,Jarra de vidro,Casa,6,6
+SKU-AMPLIADO-014,Bandeja de madeira,Casa,15,7
+SKU-AMPLIADO-015,Vela aromática,Casa,17,8
+SKU-AMPLIADO-016,Filtro de papel,Acessórios,11,9
+SKU-AMPLIADO-017,Infusor de inox,Acessórios,13,10
+SKU-AMPLIADO-018,Colher medidora,Acessórios,9,5
+SKU-AMPLIADO-019,Moedor manual,Acessórios,11,6
+SKU-AMPLIADO-020,Garrafa térmica,Acessórios,13,7
+SKU-AMPLIADO-021,Caixa para presente,Presentes,15,8
+SKU-AMPLIADO-022,Sacola reutilizável,Presentes,17,9
+SKU-AMPLIADO-023,Cartão comemorativo,Presentes,19,10
+SKU-AMPLIADO-024,Kit degustação,Presentes,7,5
+SKU-AMPLIADO-025,Laço decorativo,Presentes,9,6
+SKU-AMPLIADO-026,Caderno pautado,Papelaria,11,7
+SKU-AMPLIADO-027,Caneta esferográfica,Papelaria,8,8
+SKU-AMPLIADO-028,Marcador de texto,Papelaria,15,9
+SKU-AMPLIADO-029,Bloco adesivo,Papelaria,17,10
+SKU-AMPLIADO-030,Estojo compacto,Papelaria,13,5
+SKU-AMPLIADO-031,Sabonete vegetal,Beleza,15,6
+SKU-AMPLIADO-032,Creme hidratante,Beleza,9,7
+SKU-AMPLIADO-033,Óleo corporal,Beleza,11,8
+SKU-AMPLIADO-034,Escova de bambu,Beleza,13,9
+SKU-AMPLIADO-035,Máscara facial,Beleza,15,10
+SKU-AMPLIADO-036,Contos brasileiros,Livros,11,5
+SKU-AMPLIADO-037,Guia de jardinagem,Livros,13,6
+SKU-AMPLIADO-038,Receitas de família,Livros,15,7
+SKU-AMPLIADO-039,Introdução ao café,Livros,17,8
+SKU-AMPLIADO-040,Caderno de viagens,Livros,11,9
+SKU-AMPLIADO-041,Brinquedo para gatos,Pet,13,10
+SKU-AMPLIADO-042,Petisco natural,Pet,5,5
+SKU-AMPLIADO-043,Guia retrátil,Pet,11,6
+SKU-AMPLIADO-044,Pote para ração,Pet,13,7
+SKU-AMPLIADO-045,Manta para pets,Pet,15,8
+SKU-AMPLIADO-046,Vaso de cerâmica,Jardinagem,17,9
+SKU-AMPLIADO-047,Kit de sementes,Jardinagem,19,10
+SKU-AMPLIADO-048,Pá de jardinagem,Jardinagem,7,5
+SKU-AMPLIADO-049,Regador compacto,Jardinagem,9,6
+SKU-AMPLIADO-050,Luvas de cultivo,Jardinagem,11,7
