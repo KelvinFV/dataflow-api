@@ -66,10 +66,10 @@ Cada execução guarda o SHA-256, nome do arquivo, estado final, contagem de lin
 
 O primeiro envio retorna `201 Created`. O mesmo conteúdo reenviado retorna `200 OK` com `duplicate: true` e o identificador da execução já existente. Um CSV estruturalmente inválido também recebe uma execução persistida com estado `FAILED`; linhas inválidas dentro de um arquivo legível resultam em `COMPLETED_WITH_ERRORS`. Arquivos acima de 10 MiB recebem `413 Request Entity Too Large` e não são persistidos.
 
-Exemplo no PowerShell, usando um arquivo `vendas.csv` na pasta atual:
+Exemplo no PowerShell, usando o CSV incluído no repositório:
 
 ```powershell
-curl.exe -F "arquivo=@vendas.csv" http://localhost:8000/api/v1/imports
+curl.exe -F "arquivo=@exemplos/vendas_exemplo.csv" http://localhost:8000/api/v1/imports
 ```
 
 Use o `id` da resposta para consultar o resumo ou os erros:
@@ -78,6 +78,8 @@ Use o `id` da resposta para consultar o resumo ou os erros:
 curl.exe http://localhost:8000/api/v1/imports/ID_DA_IMPORTACAO
 curl.exe http://localhost:8000/api/v1/imports/ID_DA_IMPORTACAO/errors
 ```
+
+O CSV de exemplo contém três linhas de venda. O fluxo foi conferido: a primeira importação retornou `201 Created`, `COMPLETED`, três linhas aceitas e nenhuma rejeitada; a consulta de erros retornou uma lista vazia. O reenvio do mesmo arquivo retornou `200 OK` e `duplicate: true`.
 
 ## Indicadores
 

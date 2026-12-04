@@ -1,0 +1,4 @@
+sale_id,order_id,occurred_at,product_id,product_name,category,quantity,unit_price
+venda-001,pedido-1001,2026-12-01T10:30:00-03:00,produto-001,Cafe em graos,Mercearia,2,18.50
+venda-002,pedido-1001,2026-12-01T10:30:00-03:00,produto-002,Filtro de papel,Acessorios,1,9.90
+venda-003,pedido-1002,2026-12-02T14:15:00-03:00,produto-003,Cha verde,Bebidas,3,12.40
