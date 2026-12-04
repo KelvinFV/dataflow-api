@@ -1,1 +1,1 @@
-"""File ingestion adapters."""
+"""Adaptadores de ingestão de arquivos."""

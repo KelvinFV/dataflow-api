@@ -1,1 +1,1 @@
-"""HTTP route modules."""
+"""Módulos de rotas HTTP."""

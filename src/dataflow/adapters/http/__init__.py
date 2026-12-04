@@ -1,1 +1,1 @@
-"""HTTP adapter for the DataFlow API."""
+"""Adaptador HTTP da API DataFlow."""

@@ -1,1 +1,1 @@
-"""Adapters connecting the application to external interfaces."""
+"""Adaptadores que conectam a aplicação às interfaces externas."""

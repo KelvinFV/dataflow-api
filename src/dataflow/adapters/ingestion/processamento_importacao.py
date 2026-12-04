@@ -1,39 +1,39 @@
-"""Coordinate CSV validation and durable import registration."""
+"""Coordena a validação do CSV e o registro persistente da importação."""
 
 from dataclasses import dataclass
 from hashlib import sha256
 
 from sqlalchemy.orm import Session
 
-from dataflow.adapters.ingestion.leitor_csv_vendas import SalesCsvError, read_sales_csv
+from dataflow.adapters.ingestion.leitor_csv_vendas import SalesCsvError, ler_csv_vendas
 from dataflow.adapters.persistence.modelos import ImportRun
 from dataflow.adapters.persistence.repositorio_importacoes import (
-    find_import_by_hash,
-    save_import,
+    buscar_importacao_por_hash,
+    salvar_importacao,
 )
 
 
 @dataclass(frozen=True, slots=True)
 class ImportProcessingResult:
-    """Stored import execution and whether this content was already imported."""
+    """Execução de importação armazenada e indicação de conteúdo repetido."""
 
     run: ImportRun
     duplicate: bool
 
 
-def process_and_persist_csv(
+def processar_e_persistir_csv(
     session: Session, *, content: bytes, filename: str
 ) -> ImportProcessingResult:
-    """Validate a CSV and persist its outcome exactly once by content hash."""
+    """Valida um CSV e persiste o resultado uma única vez por hash de conteúdo."""
     content_sha256 = sha256(content).hexdigest()
-    existing = find_import_by_hash(session, content_sha256)
+    existing = buscar_importacao_por_hash(session, content_sha256)
     if existing is not None:
         return ImportProcessingResult(run=existing, duplicate=True)
 
     try:
-        report = read_sales_csv(content)
+        report = ler_csv_vendas(content)
     except SalesCsvError as error:
-        run, duplicate = save_import(
+        run, duplicate = salvar_importacao(
             session,
             content_sha256=content_sha256,
             filename=filename,
@@ -41,7 +41,7 @@ def process_and_persist_csv(
             file_error=error,
         )
     else:
-        run, duplicate = save_import(
+        run, duplicate = salvar_importacao(
             session,
             content_sha256=content_sha256,
             filename=filename,

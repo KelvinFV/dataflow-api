@@ -1,1 +1,1 @@
-"""PostgreSQL persistence adapter."""
+"""Adaptador de persistência PostgreSQL."""

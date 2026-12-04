@@ -1,4 +1,4 @@
-"""Core representation of a validated sales line."""
+"""Representação central de uma linha de venda validada."""
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -7,7 +7,7 @@ from decimal import Decimal
 
 @dataclass(frozen=True, slots=True)
 class SalesLine:
-    """A single validated product line belonging to a sales order."""
+    """Uma linha de produto validada que pertence a um pedido de venda."""
 
     row_number: int
     sale_id: str
@@ -20,6 +20,6 @@ class SalesLine:
     unit_price: Decimal
 
     @property
-    def line_revenue(self) -> Decimal:
-        """Return the line revenue without rounding away source precision."""
+    def receita_linha(self) -> Decimal:
+        """Calcula a receita da linha sem descartar a precisão de origem."""
         return self.quantity * self.unit_price

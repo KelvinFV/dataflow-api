@@ -1,4 +1,4 @@
-"""Alembic migration environment."""
+"""Ambiente de migrações do Alembic."""
 
 from logging.config import fileConfig
 
@@ -14,15 +14,15 @@ if config.config_file_name is not None:
 
 config.set_main_option(
     "sqlalchemy.url",
-    settings.database_url.render_as_string(hide_password=False).replace("%", "%%"),
+    settings.url_banco_dados.render_as_string(hide_password=False).replace("%", "%%"),
 )
 target_metadata = Base.metadata
 
 
-def run_migrations_offline() -> None:
-    """Run migrations without creating an Engine."""
+def executar_migracoes_offline() -> None:
+    """Executa migrações sem criar um mecanismo de conexão."""
     context.configure(
-        url=settings.database_url.render_as_string(hide_password=False),
+        url=settings.url_banco_dados.render_as_string(hide_password=False),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -32,8 +32,8 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
-def run_migrations_online() -> None:
-    """Run migrations using a database connection."""
+def executar_migracoes_online() -> None:
+    """Executa migrações usando uma conexão com o banco."""
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
@@ -46,6 +46,6 @@ def run_migrations_online() -> None:
 
 
 if context.is_offline_mode():
-    run_migrations_offline()
+    executar_migracoes_offline()
 else:
-    run_migrations_online()
+    executar_migracoes_online()

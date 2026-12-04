@@ -1,4 +1,4 @@
-"""Create import execution and accepted sales line tables."""
+"""Cria as tabelas de execuções de importação e linhas de venda aceitas."""
 
 from typing import Sequence, Union
 
@@ -13,7 +13,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Create tables used to persist imports and accepted rows."""
+    """Cria as tabelas usadas para persistir importações e linhas aceitas."""
     op.create_table(
         "import_runs",
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
@@ -68,7 +68,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Drop import tables."""
+    """Remove as tabelas de importação."""
     op.drop_index("ix_sales_lines_occurred_at", table_name="sales_lines")
     op.drop_table("sales_lines")
     op.drop_table("import_runs")

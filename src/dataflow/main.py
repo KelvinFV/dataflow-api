@@ -1,4 +1,4 @@
-"""Entrypoint for the DataFlow HTTP API."""
+"""Ponto de entrada da API HTTP DataFlow."""
 
 from fastapi import FastAPI
 

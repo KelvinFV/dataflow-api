@@ -1,1 +1,1 @@
-"""Domain types and rules for DataFlow."""
+"""Tipos e regras de domínio do DataFlow."""

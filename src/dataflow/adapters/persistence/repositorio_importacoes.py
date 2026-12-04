@@ -1,4 +1,4 @@
-"""Persistence operations for file import executions."""
+"""Operações de persistência das execuções de importação de arquivos."""
 
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -15,14 +15,14 @@ from dataflow.adapters.persistence.modelos import ImportRun, ImportStatus, Impor
 from dataflow.domain.linha_venda import SalesLine
 
 
-def find_import_by_hash(session: Session, content_sha256: str) -> ImportRun | None:
-    """Return an existing import with the same exact file content."""
+def buscar_importacao_por_hash(session: Session, content_sha256: str) -> ImportRun | None:
+    """Busca uma importação existente pelo hash exato do conteúdo do arquivo."""
     return session.scalar(
         select(ImportRun).where(ImportRun.content_sha256 == content_sha256)
     )
 
 
-def save_import(
+def salvar_importacao(
     session: Session,
     *,
     content_sha256: str,
@@ -30,15 +30,15 @@ def save_import(
     report: SalesCsvReport | None,
     file_error: SalesCsvError | None = None,
 ) -> tuple[ImportRun, bool]:
-    """Persist an import and its accepted rows atomically.
+    """Persiste uma importação e suas linhas aceitas de forma atômica.
 
-    Returns the stored run and whether it already existed. The unique SHA-256
-    constraint handles concurrent requests for the same content.
+    Retorna a execução armazenada e informa se ela já existia. A restrição
+    única de SHA-256 trata chamadas concorrentes para o mesmo conteúdo.
     """
     if (report is None) == (file_error is None):
         raise ValueError("Informe exatamente um resultado: report ou file_error.")
 
-    existing = find_import_by_hash(session, content_sha256)
+    existing = buscar_importacao_por_hash(session, content_sha256)
     if existing is not None:
         return existing, True
 
@@ -63,7 +63,7 @@ def save_import(
         )
         errors = [asdict(issue) for issue in report.issues]
         rows_seen = report.rows_seen
-        accepted_rows = report.accepted_rows
+        accepted_rows = report.linhas_aceitas
         rejected_rows = report.rejected_rows
         lines = report.lines
 
@@ -101,7 +101,7 @@ def save_import(
         return run, False
     except IntegrityError:
         session.rollback()
-        existing = find_import_by_hash(session, content_sha256)
+        existing = buscar_importacao_por_hash(session, content_sha256)
         if existing is not None:
             return existing, True
         raise

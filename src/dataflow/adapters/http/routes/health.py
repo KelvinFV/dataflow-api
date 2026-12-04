@@ -1,4 +1,4 @@
-"""Service health endpoint."""
+"""Endpoint de saúde do serviço."""
 
 from typing import TypedDict
 
@@ -12,6 +12,6 @@ class HealthResponse(TypedDict):
 
 
 @router.get("/health")
-def health_check() -> HealthResponse:
-    """Report that the HTTP process is responding."""
+def verificar_saude() -> HealthResponse:
+    """Informa que o processo HTTP está respondendo."""
     return {"status": "ok"}

@@ -1,4 +1,4 @@
-"""CSV reader and row-level validation for sales data."""
+"""Leitura de CSV e validação por linha dos dados de vendas."""
 
 import csv
 import io
@@ -28,16 +28,16 @@ MAX_FIELD_LENGTHS = {
 
 
 class SalesCsvError(ValueError):
-    """Raised when the CSV cannot be interpreted as a sales file."""
+    """Exceção para arquivos CSV que não podem ser interpretados como vendas."""
 
-    def __init__(self, code: str, message: str) -> None:
-        super().__init__(message)
-        self.code = code
+    def __init__(self, codigo: str, mensagem: str) -> None:
+        super().__init__(mensagem)
+        self.code = codigo
 
 
 @dataclass(frozen=True, slots=True)
 class ValidationIssue:
-    """One validation issue associated with a physical CSV row."""
+    """Um problema de validação associado a uma linha física do CSV."""
 
     row_number: int | None
     field: str | None
@@ -47,7 +47,7 @@ class ValidationIssue:
 
 @dataclass(frozen=True, slots=True)
 class SalesCsvReport:
-    """Validated records and row-level issues from a CSV upload."""
+    """Registros validados e problemas por linha encontrados no CSV."""
 
     lines: tuple[SalesLine, ...]
     issues: tuple[ValidationIssue, ...]
@@ -55,18 +55,18 @@ class SalesCsvReport:
     rejected_rows: int
 
     @property
-    def accepted_rows(self) -> int:
+    def linhas_aceitas(self) -> int:
         return len(self.lines)
 
 
-def read_sales_csv(content: bytes) -> SalesCsvReport:
-    """Decode and validate a UTF-8, comma-separated sales CSV.
+def ler_csv_vendas(conteudo: bytes) -> SalesCsvReport:
+    """Decodifica e valida um CSV de vendas UTF-8 separado por vírgulas.
 
-    Blank rows are ignored. A structurally invalid file raises SalesCsvError;
-    invalid data rows are reported while valid rows remain available.
+    Linhas vazias são ignoradas. Um arquivo estruturalmente inválido gera
+    SalesCsvError; erros nos dados são reportados e as linhas válidas são mantidas.
     """
     try:
-        text = content.decode("utf-8-sig")
+        text = conteudo.decode("utf-8-sig")
     except UnicodeDecodeError as error:
         raise SalesCsvError("invalid_encoding", "O arquivo deve usar UTF-8.") from error
 
@@ -125,7 +125,7 @@ def read_sales_csv(content: bytes) -> SalesCsvReport:
                 name: (values[index].strip() if index < len(values) else "")
                 for name, index in positions.items()
             }
-            line = _parse_line(normalized, row_number, row_issues)
+            line = _interpretar_linha(normalized, row_number, row_issues)
             if line is not None and line.sale_id in seen_sale_ids:
                 row_issues.append(
                     ValidationIssue(
@@ -158,18 +158,18 @@ def read_sales_csv(content: bytes) -> SalesCsvReport:
     )
 
 
-def _parse_line(
-    values: dict[str, str], row_number: int, issues: list[ValidationIssue]
+def _interpretar_linha(
+    valores: dict[str, str], numero_linha: int, problemas: list[ValidationIssue]
 ) -> SalesLine | None:
     for field in ("sale_id", "order_id", "occurred_at", "product_id", "product_name", "category"):
-        if not values[field]:
-            issues.append(
-                ValidationIssue(row_number, field, "required", f"O campo {field} é obrigatório.")
+        if not valores[field]:
+            problemas.append(
+                ValidationIssue(numero_linha, field, "required", f"O campo {field} é obrigatório.")
             )
-        elif field in MAX_FIELD_LENGTHS and len(values[field]) > MAX_FIELD_LENGTHS[field]:
-            issues.append(
+        elif field in MAX_FIELD_LENGTHS and len(valores[field]) > MAX_FIELD_LENGTHS[field]:
+            problemas.append(
                 ValidationIssue(
-                    row_number,
+                    numero_linha,
                     field,
                     "too_long",
                     f"O campo {field} deve ter no máximo {MAX_FIELD_LENGTHS[field]} caracteres.",
@@ -177,62 +177,68 @@ def _parse_line(
             )
 
     occurred_at: datetime | None = None
-    if values["occurred_at"]:
+    if valores["occurred_at"]:
         try:
-            occurred_at = datetime.fromisoformat(values["occurred_at"])
+            occurred_at = datetime.fromisoformat(valores["occurred_at"])
             if occurred_at.tzinfo is None or occurred_at.utcoffset() is None:
                 raise ValueError("timestamp without timezone")
         except ValueError:
-            issues.append(
+            problemas.append(
                 ValidationIssue(
-                    row_number,
+                    numero_linha,
                     "occurred_at",
                     "invalid_datetime",
                     "Use data e hora ISO 8601 com fuso horário, por exemplo 2026-01-15T10:30:00-03:00.",
                 )
             )
 
-    quantity = _parse_positive_decimal(values["quantity"], "quantity", row_number, issues)
-    unit_price = _parse_positive_decimal(values["unit_price"], "unit_price", row_number, issues)
+    quantity = _interpretar_decimal_positivo(
+        valores["quantity"], "quantity", numero_linha, problemas
+    )
+    unit_price = _interpretar_decimal_positivo(
+        valores["unit_price"], "unit_price", numero_linha, problemas
+    )
 
-    if issues or occurred_at is None or quantity is None or unit_price is None:
+    if problemas or occurred_at is None or quantity is None or unit_price is None:
         return None
 
     return SalesLine(
-        row_number=row_number,
-        sale_id=values["sale_id"],
-        order_id=values["order_id"],
+        row_number=numero_linha,
+        sale_id=valores["sale_id"],
+        order_id=valores["order_id"],
         occurred_at=occurred_at,
-        product_id=values["product_id"],
-        product_name=values["product_name"],
-        category=values["category"],
+        product_id=valores["product_id"],
+        product_name=valores["product_name"],
+        category=valores["category"],
         quantity=quantity,
         unit_price=unit_price,
     )
 
 
-def _parse_positive_decimal(
-    raw_value: str, field: str, row_number: int, issues: list[ValidationIssue]
+def _interpretar_decimal_positivo(
+    valor_bruto: str, campo: str, numero_linha: int, problemas: list[ValidationIssue]
 ) -> Decimal | None:
-    if not raw_value:
-        issues.append(ValidationIssue(row_number, field, "required", f"O campo {field} é obrigatório."))
+    if not valor_bruto:
+        problemas.append(
+            ValidationIssue(numero_linha, campo, "required", f"O campo {campo} é obrigatório.")
+        )
         return None
 
     try:
-        parsed = Decimal(raw_value)
+        parsed = Decimal(valor_bruto)
     except InvalidOperation:
-        issues.append(
-            ValidationIssue(row_number, field, "invalid_number", f"O campo {field} deve ser numérico.")
+        problemas.append(
+            ValidationIssue(numero_linha, campo, "invalid_number", f"O campo {campo} deve ser numérico.")
         )
         return None
 
     if not parsed.is_finite() or parsed <= 0:
-        issues.append(
+        problemas.append(
             ValidationIssue(
-                row_number,
-                field,
+                numero_linha,
+                campo,
                 "out_of_range",
-                f"O campo {field} deve ser um número finito maior que zero.",
+                f"O campo {campo} deve ser um número finito maior que zero.",
             )
         )
         return None

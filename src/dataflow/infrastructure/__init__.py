@@ -1,1 +1,1 @@
-"""Infrastructure configuration and database setup."""
+"""Configuração de infraestrutura e preparação do banco de dados."""

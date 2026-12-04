@@ -1,4 +1,4 @@
-"""SQLAlchemy models for import runs and accepted sales lines."""
+"""Modelos SQLAlchemy para execuções de importação e linhas de venda aceitas."""
 
 from datetime import datetime
 from decimal import Decimal
@@ -21,11 +21,11 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
-    """Base class for SQLAlchemy models."""
+    """Classe-base dos modelos SQLAlchemy."""
 
 
 class ImportStatus(StrEnum):
-    """Final outcomes for a synchronous import execution."""
+    """Estados finais de uma execução síncrona de importação."""
 
     COMPLETED = "COMPLETED"
     COMPLETED_WITH_ERRORS = "COMPLETED_WITH_ERRORS"
@@ -33,7 +33,7 @@ class ImportStatus(StrEnum):
 
 
 class ImportRun(Base):
-    """One upload attempt, uniquely identified by its file content hash."""
+    """Tentativa de envio identificada de forma única pelo hash do arquivo."""
 
     __tablename__ = "import_runs"
     __table_args__ = (
@@ -69,7 +69,7 @@ class ImportRun(Base):
 
 
 class ImportedSalesLine(Base):
-    """Accepted CSV line retained for future analytics."""
+    """Linha aceita do CSV mantida para análises futuras."""
 
     __tablename__ = "sales_lines"
     __table_args__ = (

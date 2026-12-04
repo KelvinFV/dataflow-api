@@ -1,4 +1,4 @@
-"""Environment-backed DataFlow configuration."""
+"""Configuração do DataFlow obtida do ambiente."""
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -6,7 +6,7 @@ from sqlalchemy.engine import URL
 
 
 class Settings(BaseSettings):
-    """Database connection settings for local and container environments."""
+    """Configurações de conexão ao banco para ambientes locais e contêineres."""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -19,8 +19,8 @@ class Settings(BaseSettings):
     )
 
     @property
-    def database_url(self) -> URL:
-        """Build a properly escaped PostgreSQL URL from individual settings."""
+    def url_banco_dados(self) -> URL:
+        """Monta uma URL PostgreSQL escapada a partir das configurações."""
         return URL.create(
             drivername="postgresql+psycopg",
             username=self.db_user,
