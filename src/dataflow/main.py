@@ -3,11 +3,13 @@
 from fastapi import FastAPI
 
 from dataflow.adapters.http.routes.health import router as health_router
+from dataflow.adapters.http.routes.importacoes import router as importacoes_router
 
 app = FastAPI(
     title="DataFlow API",
-    description="API para ingestao e analise de dados de vendas.",
+    description="API para ingestão e análise de dados de vendas.",
     version="0.1.0",
 )
 
 app.include_router(health_router)
+app.include_router(importacoes_router)

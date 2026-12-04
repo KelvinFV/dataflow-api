@@ -2,7 +2,7 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** em desenvolvimento. A fundação da API, o endpoint de saúde, o leitor/validador CSV e a persistência das execuções de importação estão implementados. Upload HTTP, consulta de importações, indicadores e alertas ainda estão planejados.
+> **Status:** em desenvolvimento. A fundação da API, o endpoint de saúde, o leitor/validador CSV, a persistência e os endpoints HTTP de importação e consulta já estão implementados. Indicadores e alertas ainda estão planejados.
 
 ## Objetivo
 
@@ -55,6 +55,30 @@ O leitor e validador ficam independentes da camada HTTP. Cabeçalho vazio, colun
 
 Cada execução guarda o SHA-256, nome do arquivo, estado final, contagem de linhas e erros de validação. Os estados são `COMPLETED`, `COMPLETED_WITH_ERRORS` e `FAILED`. Os registros válidos são gravados como linhas de venda na mesma transação da execução; valores decimais são mantidos como `NUMERIC` no PostgreSQL. O conteúdo original do arquivo não é armazenado. O schema é criado e atualizado por migrações Alembic versionadas.
 
+## API disponível
+
+| Método | Rota | Finalidade |
+| --- | --- | --- |
+| `POST` | `/api/v1/imports` | Envia um CSV pelo campo multipart `arquivo` (limite de 10 MiB) |
+| `GET` | `/api/v1/imports/{import_id}` | Consulta estado e contagens da importação |
+| `GET` | `/api/v1/imports/{import_id}/errors` | Consulta os erros detalhados de validação |
+| `GET` | `/health` | Verifica se o processo HTTP está respondendo |
+
+O primeiro envio retorna `201 Created`. O mesmo conteúdo reenviado retorna `200 OK` com `duplicate: true` e o identificador da execução já existente. Um CSV estruturalmente inválido também recebe uma execução persistida com estado `FAILED`; linhas inválidas dentro de um arquivo legível resultam em `COMPLETED_WITH_ERRORS`. Arquivos acima de 10 MiB recebem `413 Request Entity Too Large` e não são persistidos.
+
+Exemplo no PowerShell, usando um arquivo `vendas.csv` na pasta atual:
+
+```powershell
+curl.exe -F "arquivo=@vendas.csv" http://localhost:8000/api/v1/imports
+```
+
+Use o `id` da resposta para consultar o resumo ou os erros:
+
+```powershell
+curl.exe http://localhost:8000/api/v1/imports/ID_DA_IMPORTACAO
+curl.exe http://localhost:8000/api/v1/imports/ID_DA_IMPORTACAO/errors
+```
+
 ## Indicadores
 
 - **Receita:** soma de `quantity × unit_price` dos itens válidos.
@@ -79,18 +103,14 @@ A primeira regra compara a receita do período consultado com a receita do perí
 6. Consultar alertas e os valores usados em cada comparação.
 7. Executar a importação por CLI, reutilizando as regras da API.
 
-## API planejada
+## Endpoints futuros
 
-Os caminhos abaixo são uma proposta inicial e podem ser refinados durante o desenho dos contratos HTTP:
+Os caminhos de indicadores e alertas ainda são uma proposta inicial e podem ser refinados ao definir os contratos HTTP:
 
 | Método | Rota | Finalidade |
 | --- | --- | --- |
-| `POST` | `/api/v1/imports` | Enviar um CSV para processamento |
-| `GET` | `/api/v1/imports/{import_id}` | Consultar status e resumo da execução |
-| `GET` | `/api/v1/imports/{import_id}/errors` | Consultar erros de validação |
 | `GET` | `/api/v1/metrics` | Consultar indicadores por período e filtros |
 | `GET` | `/api/v1/alerts` | Consultar alertas por período |
-| `GET` | `/health` | Verificar a saúde do serviço |
 
 ## Stack
 
@@ -122,7 +142,7 @@ As dependências atuais da aplicação estão declaradas em `pyproject.toml`. Co
 
 3. Acesse a documentação interativa em `http://localhost:8000/docs` e o health check em `http://localhost:8000/health`.
 
-O endpoint de saúde verifica apenas se a API está respondendo. A persistência das importações já está preparada, mas ainda será conectada ao endpoint HTTP de upload.
+O endpoint de saúde verifica apenas se a API está respondendo; a disponibilidade do PostgreSQL é verificada durante a inicialização, quando as migrações são aplicadas.
 
 Para parar os serviços, use `Ctrl+C` e depois `docker compose down`. Os dados locais do PostgreSQL permanecem no volume `postgres_data`; para reiniciar com o banco vazio, remova esse volume com `docker compose down -v`.
 
@@ -186,11 +206,10 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 ## Próximas etapas
 
-1. Conectar o processamento e a persistência ao endpoint de upload.
-2. Criar endpoints para consultar uma importação e seus erros.
-3. Implementar indicadores, alertas e endpoints de consulta.
-4. Adicionar testes unitários e de integração para as regras e os fluxos principais.
-5. Atualizar este README com os contratos e exemplos verificados.
+1. Implementar indicadores de vendas por período, produto e categoria.
+2. Implementar alertas determinísticos de queda de receita.
+3. Adicionar testes unitários e de integração para as regras e os fluxos principais.
+4. Atualizar este README com os contratos e exemplos verificados.
 
 ## Licença
 

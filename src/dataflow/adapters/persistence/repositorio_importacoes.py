@@ -22,6 +22,11 @@ def buscar_importacao_por_hash(session: Session, content_sha256: str) -> ImportR
     )
 
 
+def buscar_importacao_por_id(session: Session, import_id: UUID) -> ImportRun | None:
+    """Busca uma execução de importação pelo identificador."""
+    return session.get(ImportRun, import_id)
+
+
 def salvar_importacao(
     session: Session,
     *,
