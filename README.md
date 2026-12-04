@@ -2,7 +2,21 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** em desenvolvimento. A API já oferece health check, ingestão e validação de CSV, persistência de importações, consulta de erros, indicadores e alertas de queda de receita. A CLI continua planejada; o dashboard será considerado depois da conclusão e validação do backend.
+> **Status:** em desenvolvimento. A API oferece health check, ingestão e validação de CSV, persistência de importações, consulta de erros, indicadores e alertas de queda de receita. A importação por CLI também está disponível; o dashboard será desenvolvido após a revisão final do backend.
+
+## Etapas de implementação
+
+- [x] **1. Planejamento e escopo** — objetivo, casos de uso, regras iniciais e critérios de aceite registrados neste README e no plano do portfólio.
+- [x] **2. Fundação da aplicação** — FastAPI, configuração por ambiente, health check, PostgreSQL, Docker Compose e migrações Alembic.
+- [x] **3. Ingestão e validação de CSV** — contrato de colunas, validação por linha, erros estruturais e arquivo sintético de exemplo.
+- [x] **4. Persistência e idempotência** — registro de importações e vendas aceitas, transações e deduplicação pelo hash do arquivo.
+- [x] **5. API de importações** — upload, consulta de execução e consulta de erros, com limite de tamanho.
+- [x] **6. Indicadores de vendas** — receita, pedidos, ticket médio, evolução diária e agrupamentos por produto e categoria.
+- [x] **7. Alertas determinísticos** — comparação com período anterior equivalente e limite de queda configurável.
+- [x] **8. Testes automatizados** — testes unitários e de integração para CSV, importações, indicadores, alertas e CLI; última execução registrada: 30 testes aprovados.
+- [x] **9. Interface de linha de comando** — comando instalável que importa CSV reutilizando validação, persistência e idempotência.
+- [ ] **10. Revisão final do backend** — validar execução limpa, testes, lint, documentação da API e limitações antes de iniciar a interface.
+- [ ] **11. Dashboard** — etapa final, depois da conclusão e validação do backend.
 
 ## Objetivo
 
@@ -127,7 +141,7 @@ curl.exe "http://localhost:8000/api/v1/alerts?start_date=2026-11-01&end_date=202
 
 ## Próxima interface planejada
 
-A importação por CLI continua planejada para reutilizar as regras de ingestão sem depender da camada HTTP.
+O dashboard será iniciado após a revisão final do backend; ele continua sendo a última etapa do projeto.
 
 ## Stack
 
@@ -142,6 +156,22 @@ A importação por CLI continua planejada para reutilizar as regras de ingestão
 As dependências atuais da aplicação estão declaradas em `pyproject.toml`. Configurações locais do banco podem ser definidas em `.env`, criado a partir de `.env.example`; esse arquivo local não deve ser versionado.
 
 ## Executar localmente
+
+### Importar pela linha de comando
+
+Com o PostgreSQL em execução e as variáveis de conexão configuradas no `.env`, instale o projeto no ambiente virtual:
+
+```powershell
+python -m pip install -e .
+```
+
+Depois de ativar esse ambiente virtual, importe um arquivo usando as mesmas regras da API:
+
+```powershell
+dataflow importar exemplos/vendas_exemplo.csv
+```
+
+O comando exibe o identificador, estado, contagens de linhas e erros encontrados. Os códigos de saída são `0` para importação concluída ou duplicada, `2` para importação parcial com linhas rejeitadas e `1` para falha do arquivo, limite excedido ou erro de banco. Arquivos acima de 10 MiB são recusados.
 
 ### Executar testes automatizados
 
@@ -237,8 +267,7 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 ## Próximas etapas
 
-1. Disponibilizar a importação por CLI reutilizando as regras da API.
-2. Validar e documentar a API completa; só então iniciar o dashboard como etapa final.
+1. Validar e documentar a API completa; só então iniciar o dashboard como etapa final.
 
 ## Licença
 

@@ -12,13 +12,15 @@ from dataflow.adapters.http.esquemas import (
     ListaErrosImportacao,
     ResumoImportacao,
 )
-from dataflow.adapters.ingestion.processamento_importacao import processar_e_persistir_csv
+from dataflow.adapters.ingestion.processamento_importacao import (
+    LIMITE_ARQUIVO_BYTES,
+    processar_e_persistir_csv,
+)
 from dataflow.adapters.persistence.banco_dados import obter_sessao
 from dataflow.adapters.persistence.modelos import ImportRun
 from dataflow.adapters.persistence.repositorio_importacoes import buscar_importacao_por_id
 
 router = APIRouter(prefix="/api/v1/imports", tags=["imports"])
-LIMITE_ARQUIVO_BYTES = 10 * 1024 * 1024
 
 
 def _montar_resumo(execucao: ImportRun) -> ResumoImportacao:

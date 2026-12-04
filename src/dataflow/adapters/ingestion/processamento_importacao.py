@@ -12,6 +12,8 @@ from dataflow.adapters.persistence.repositorio_importacoes import (
     salvar_importacao,
 )
 
+LIMITE_ARQUIVO_BYTES = 10 * 1024 * 1024
+
 
 @dataclass(frozen=True, slots=True)
 class ImportProcessingResult:

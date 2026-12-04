@@ -18,6 +18,9 @@ dependencies = [
     "uvicorn[standard]>=0.30,<1.0",
 ]
 
+[project.scripts]
+dataflow = "dataflow.interface_linha_comando:executar"
+
 [project.optional-dependencies]
 testes = [
     "httpx>=0.27,<1.0",
