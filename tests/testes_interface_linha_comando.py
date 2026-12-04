@@ -3,10 +3,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from dataflow.adapters.persistence.modelos import Base, ImportRun
+from dataflow.adapters.persistence.modelos import Base
 from dataflow.interface_linha_comando import executar
 
 
@@ -26,7 +26,9 @@ def preparar_banco_teste(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     transacao = conexao.begin()
 
     def criar_sessao() -> Session:
-        return Session(bind=conexao, join_transaction_mode="create_savepoint", expire_on_commit=False)
+        return Session(
+            bind=conexao, join_transaction_mode="create_savepoint", expire_on_commit=False
+        )
 
     monkeypatch.setattr("dataflow.interface_linha_comando.SessionLocal", criar_sessao)
     try:

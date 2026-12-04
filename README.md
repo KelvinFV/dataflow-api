@@ -13,9 +13,9 @@ Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos 
 - [x] **5. API de importações** — upload, consulta de execução e consulta de erros, com limite de tamanho.
 - [x] **6. Indicadores de vendas** — receita, pedidos, ticket médio, evolução diária e agrupamentos por produto e categoria.
 - [x] **7. Alertas determinísticos** — comparação com período anterior equivalente e limite de queda configurável.
-- [x] **8. Testes automatizados** — testes unitários e de integração para CSV, importações, indicadores, alertas e CLI; última execução registrada: 30 testes aprovados.
+- [x] **8. Testes automatizados** — testes unitários e de integração para CSV, importações, indicadores, alertas, logs e CLI; última execução registrada: 31 testes aprovados.
 - [x] **9. Interface de linha de comando** — comando instalável que importa CSV reutilizando validação, persistência e idempotência.
-- [ ] **10. Revisão final do backend** — validar execução limpa, testes, lint, documentação da API e limitações antes de iniciar a interface.
+- [x] **10. Revisão final do backend** — suíte de testes, lint, formatação, configuração do Compose, build da API, documentação da API e limitações revisados.
 - [ ] **11. Dashboard** — etapa final, depois da conclusão e validação do backend.
 
 ## Objetivo
@@ -129,6 +129,10 @@ Exemplo:
 curl.exe "http://localhost:8000/api/v1/alerts?start_date=2026-11-01&end_date=2026-11-07"
 ```
 
+## Logs
+
+Cada importação concluída ou repetida gera uma linha JSON com identificador, estado, contagens e indicação de duplicidade. O log não inclui nome do arquivo, conteúdo importado ou credenciais. API e CLI usam o mesmo evento de processamento.
+
 ## Casos de uso
 
 1. Enviar um CSV para importação e receber o identificador da execução.
@@ -147,7 +151,7 @@ O dashboard será iniciado após a revisão final do backend; ele continua sendo
 
 - Python 3.12 ou superior.
 - FastAPI e Pydantic para HTTP e validação dos contratos.
-- Pandas para transformação em lote dos dados tabulares.
+- SQLAlchemy e consultas SQL para agregações de vendas no banco.
 - PostgreSQL e SQLAlchemy para persistência.
 - Alembic para migrações versionadas do schema.
 - pytest para testes; Ruff para lint e formatação.
@@ -187,6 +191,13 @@ O Compose inicia o banco isolado. Como `run --rm` remove apenas o contêiner de 
 
 ```powershell
 docker compose stop banco_teste
+```
+
+O mesmo ambiente isolado inclui o Ruff para lint e formatação:
+
+```powershell
+docker compose --profile testes run --rm testes ruff check src tests
+docker compose --profile testes run --rm testes ruff format --check src tests
 ```
 
 ### Com Docker Compose
@@ -250,7 +261,7 @@ tests/
 docs/
 ```
 
-A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI. A aplicação, a rota de health check, o leitor/validador CSV, os modelos de importação, o registro idempotente, os endpoints de upload e os indicadores já existem.
+A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI. A aplicação, a rota de health check, o leitor/validador CSV, os modelos de importação, o registro idempotente, os endpoints de upload, os indicadores, os alertas e a CLI já existem.
 
 ## Critérios de aceite
 

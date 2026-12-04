@@ -19,7 +19,9 @@ router = APIRouter(prefix="/api/v1/metrics", tags=["metrics"])
 def consultar_metricas(
     start_date: date = Query(..., description="Data inicial inclusiva (AAAA-MM-DD)."),
     end_date: date = Query(..., description="Data final inclusiva (AAAA-MM-DD)."),
-    product_id: str | None = Query(None, min_length=1, description="Filtra por identificador do produto."),
+    product_id: str | None = Query(
+        None, min_length=1, description="Filtra por identificador do produto."
+    ),
     category: str | None = Query(None, min_length=1, description="Filtra por categoria."),
     sessao: Session = Depends(obter_sessao),
 ) -> RespostaIndicadores:

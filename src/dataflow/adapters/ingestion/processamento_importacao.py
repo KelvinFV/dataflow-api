@@ -1,5 +1,6 @@
 """Coordena a validação do CSV e o registro persistente da importação."""
 
+import logging
 from dataclasses import dataclass
 from hashlib import sha256
 
@@ -12,6 +13,7 @@ from dataflow.adapters.persistence.repositorio_importacoes import (
     salvar_importacao,
 )
 
+registrador = logging.getLogger("dataflow.importacao")
 LIMITE_ARQUIVO_BYTES = 10 * 1024 * 1024
 
 
@@ -50,4 +52,15 @@ def processar_e_persistir_csv(
             report=report,
         )
 
+    registrador.info(
+        "importacao_processada",
+        extra={
+            "import_id": str(run.id),
+            "status": run.status,
+            "rows_seen": run.rows_seen,
+            "accepted_rows": run.accepted_rows,
+            "rejected_rows": run.rejected_rows,
+            "duplicate": duplicate,
+        },
+    )
     return ImportProcessingResult(run=run, duplicate=duplicate)

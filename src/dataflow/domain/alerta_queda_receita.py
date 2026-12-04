@@ -1,7 +1,7 @@
 """Regra de negócio determinística para alertas de queda de receita."""
 
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,9 +22,7 @@ def avaliar_queda_receita(
     if receita_anterior <= 0:
         return ResultadoAlertaReceita(queda_percentual=None, alerta_acionado=False)
     if receita_atual >= receita_anterior:
-        return ResultadoAlertaReceita(
-            queda_percentual=Decimal("0.00"), alerta_acionado=False
-        )
+        return ResultadoAlertaReceita(queda_percentual=Decimal("0.00"), alerta_acionado=False)
 
     queda_exata = (receita_anterior - receita_atual) * Decimal("100") / receita_anterior
     queda_apresentada = queda_exata.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

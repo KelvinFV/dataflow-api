@@ -10,7 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from dataflow.adapters.persistence.banco_dados import obter_sessao
-from dataflow.adapters.persistence.modelos import Base, ImportRun, ImportedSalesLine
+from dataflow.adapters.persistence.modelos import Base, ImportedSalesLine, ImportRun
 from dataflow.main import app
 
 
@@ -40,10 +40,46 @@ def cliente_com_vendas() -> Iterator[TestClient]:
     sessao.add(execucao)
     sessao.flush()
     linhas = [
-        ("item-fora", "pedido-fora", "2026-11-01T00:30:00+00:00", "cafe", "Café", "Mercearia", "10", "10"),
-        ("item-1", "pedido-a", "2026-11-01T00:00:00-03:00", "cafe", "Café", "Mercearia", "2", "10"),
-        ("item-2", "pedido-a", "2026-11-01T23:00:00-03:00", "cafe", "Café", "Mercearia", "3", "10"),
-        ("item-3", "pedido-b", "2026-11-02T00:00:00-03:00", "filtro", "Filtro", "Acessórios", "1", "7"),
+        (
+            "item-fora",
+            "pedido-fora",
+            "2026-11-01T00:30:00+00:00",
+            "cafe",
+            "Café",
+            "Mercearia",
+            "10",
+            "10",
+        ),
+        (
+            "item-1",
+            "pedido-a",
+            "2026-11-01T00:00:00-03:00",
+            "cafe",
+            "Café",
+            "Mercearia",
+            "2",
+            "10",
+        ),
+        (
+            "item-2",
+            "pedido-a",
+            "2026-11-01T23:00:00-03:00",
+            "cafe",
+            "Café",
+            "Mercearia",
+            "3",
+            "10",
+        ),
+        (
+            "item-3",
+            "pedido-b",
+            "2026-11-02T00:00:00-03:00",
+            "filtro",
+            "Filtro",
+            "Acessórios",
+            "1",
+            "7",
+        ),
     ]
     sessao.add_all(
         ImportedSalesLine(

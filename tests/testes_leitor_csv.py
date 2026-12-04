@@ -8,14 +8,14 @@ from dataflow.adapters.ingestion.leitor_csv_vendas import (
     ler_csv_vendas,
 )
 
-
-CABECALHO = (
-    "sale_id,order_id,occurred_at,product_id,product_name,category,quantity,unit_price\n"
-)
+CABECALHO = "sale_id,order_id,occurred_at,product_id,product_name,category,quantity,unit_price\n"
 
 
 def _linha(sale_id: str = "item-1", quantidade: str = "2", preco: str = "10.50") -> str:
-    return f"{sale_id},pedido-1,2026-11-01T10:00:00-03:00,produto-1,Café,Mercearia,{quantidade},{preco}\n"
+    return (
+        f"{sale_id},pedido-1,2026-11-01T10:00:00-03:00,produto-1,Café,Mercearia,"
+        f"{quantidade},{preco}\n"
+    )
 
 
 def teste_le_csv_valido_e_preserva_valores_decimais() -> None:
@@ -53,7 +53,7 @@ def teste_rejeita_sale_id_duplicado_na_ocorrencia_posterior() -> None:
         (b"", "empty_file"),
         (b"\xff", "invalid_encoding"),
         (b"nome,outra\na,b\n", "invalid_header"),
-        (b"sale_id,\"coluna\n", "malformed_csv"),
+        (b'sale_id,"coluna\n', "malformed_csv"),
     ],
 )
 def teste_rejeita_arquivo_estruturalmente_invalido(conteudo: bytes, codigo: str) -> None:

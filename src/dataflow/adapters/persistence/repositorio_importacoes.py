@@ -11,15 +11,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dataflow.adapters.ingestion.leitor_csv_vendas import SalesCsvError, SalesCsvReport
-from dataflow.adapters.persistence.modelos import ImportRun, ImportStatus, ImportedSalesLine
+from dataflow.adapters.persistence.modelos import ImportedSalesLine, ImportRun, ImportStatus
 from dataflow.domain.linha_venda import SalesLine
 
 
 def buscar_importacao_por_hash(session: Session, content_sha256: str) -> ImportRun | None:
     """Busca uma importação existente pelo hash exato do conteúdo do arquivo."""
-    return session.scalar(
-        select(ImportRun).where(ImportRun.content_sha256 == content_sha256)
-    )
+    return session.scalar(select(ImportRun).where(ImportRun.content_sha256 == content_sha256))
 
 
 def buscar_importacao_por_id(session: Session, import_id: UUID) -> ImportRun | None:
@@ -61,11 +59,7 @@ def salvar_importacao(
         lines: tuple[SalesLine, ...] = ()
     else:
         assert report is not None
-        status = (
-            ImportStatus.COMPLETED_WITH_ERRORS
-            if report.issues
-            else ImportStatus.COMPLETED
-        )
+        status = ImportStatus.COMPLETED_WITH_ERRORS if report.issues else ImportStatus.COMPLETED
         errors = [asdict(issue) for issue in report.issues]
         rows_seen = report.rows_seen
         accepted_rows = report.linhas_aceitas

@@ -188,7 +188,8 @@ def _interpretar_linha(
                     numero_linha,
                     "occurred_at",
                     "invalid_datetime",
-                    "Use data e hora ISO 8601 com fuso horário, por exemplo 2026-01-15T10:30:00-03:00.",
+                    "Use data e hora ISO 8601 com fuso horário, por exemplo "
+                    "2026-01-15T10:30:00-03:00.",
                 )
             )
 
@@ -228,7 +229,9 @@ def _interpretar_decimal_positivo(
         parsed = Decimal(valor_bruto)
     except InvalidOperation:
         problemas.append(
-            ValidationIssue(numero_linha, campo, "invalid_number", f"O campo {campo} deve ser numérico.")
+            ValidationIssue(
+                numero_linha, campo, "invalid_number", f"O campo {campo} deve ser numérico."
+            )
         )
         return None
 

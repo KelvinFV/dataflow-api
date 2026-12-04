@@ -21,7 +21,9 @@ router = APIRouter(prefix="/api/v1/alerts", tags=["alerts"])
 def consultar_alerta_queda_receita(
     start_date: date = Query(..., description="Data inicial inclusiva (AAAA-MM-DD)."),
     end_date: date = Query(..., description="Data final inclusiva (AAAA-MM-DD)."),
-    product_id: str | None = Query(None, min_length=1, description="Filtra por identificador do produto."),
+    product_id: str | None = Query(
+        None, min_length=1, description="Filtra por identificador do produto."
+    ),
     category: str | None = Query(None, min_length=1, description="Filtra por categoria."),
     sessao: Session = Depends(obter_sessao),
 ) -> RespostaAlertaReceita:
@@ -41,17 +43,6 @@ def consultar_alerta_queda_receita(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="category não pode conter apenas espaços.",
         )
-    if product_id is not None and not product_id.strip():
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="product_id não pode conter apenas espaços.",
-        )
-    if category is not None and not category.strip():
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="category não pode conter apenas espaços.",
-        )
-
     duracao = end_date - start_date + timedelta(days=1)
     comparison_end_date = start_date - timedelta(days=1)
     comparison_start_date = comparison_end_date - (duracao - timedelta(days=1))

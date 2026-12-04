@@ -7,7 +7,7 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
 from dataflow.adapters.persistence.banco_dados import obter_sessao
-from dataflow.adapters.persistence.modelos import Base, ImportRun, ImportedSalesLine
+from dataflow.adapters.persistence.modelos import Base, ImportedSalesLine, ImportRun
 from dataflow.main import app
 
 

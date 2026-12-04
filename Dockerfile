@@ -14,7 +14,7 @@ RUN python -m pip install --no-cache-dir .
 
 FROM base AS testes
 
-RUN python -m pip install --no-cache-dir ".[testes]"
+RUN python -m pip install --no-cache-dir ".[testes,qualidade]"
 COPY tests ./tests
 COPY exemplos ./exemplos
 

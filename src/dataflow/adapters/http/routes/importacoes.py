@@ -48,9 +48,7 @@ async def importar_arquivo_csv(
         content=conteudo,
         filename=arquivo.filename or "arquivo.csv",
     )
-    resposta.status_code = (
-        status.HTTP_200_OK if resultado.duplicate else status.HTTP_201_CREATED
-    )
+    resposta.status_code = status.HTTP_200_OK if resultado.duplicate else status.HTTP_201_CREATED
     return ImportacaoCriada(
         **_montar_resumo(resultado.run).model_dump(),
         duplicate=resultado.duplicate,

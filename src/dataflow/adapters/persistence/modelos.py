@@ -16,7 +16,8 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PostgreSQLUUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PostgreSQLUUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -80,7 +81,9 @@ class ImportedSalesLine(Base):
 
     id: Mapped[UUID] = mapped_column(PostgreSQLUUID(as_uuid=True), primary_key=True, default=uuid4)
     import_id: Mapped[UUID] = mapped_column(
-        PostgreSQLUUID(as_uuid=True), ForeignKey("import_runs.id", ondelete="CASCADE"), nullable=False
+        PostgreSQLUUID(as_uuid=True),
+        ForeignKey("import_runs.id", ondelete="CASCADE"),
+        nullable=False,
     )
     row_number: Mapped[int] = mapped_column(Integer, nullable=False)
     sale_id: Mapped[str] = mapped_column(String(128), nullable=False)

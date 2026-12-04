@@ -22,9 +22,7 @@ def _montar_condicoes_periodo(
     categoria: str | None,
 ) -> list[Any]:
     inicio = datetime.combine(data_inicial, time.min, tzinfo=FUSO_HORARIO)
-    fim_exclusivo = datetime.combine(
-        data_final + timedelta(days=1), time.min, tzinfo=FUSO_HORARIO
-    )
+    fim_exclusivo = datetime.combine(data_final + timedelta(days=1), time.min, tzinfo=FUSO_HORARIO)
     condicoes = [
         ImportedSalesLine.occurred_at >= inicio,
         ImportedSalesLine.occurred_at < fim_exclusivo,
@@ -80,8 +78,9 @@ def consultar_indicadores(
     pedidos = func.count(func.distinct(ImportedSalesLine.order_id))
 
     resumo = sessao.execute(
-        select(receita.label("revenue"), quantidade.label("quantity"), pedidos.label("orders"))
-        .where(*condicoes)
+        select(
+            receita.label("revenue"), quantidade.label("quantity"), pedidos.label("orders")
+        ).where(*condicoes)
     ).one()
     evolucao = sessao.execute(
         select(
@@ -122,9 +121,7 @@ def consultar_indicadores(
 
     receita_total = resumo.revenue
     pedidos_distintos = resumo.orders
-    ticket_medio = (
-        receita_total / pedidos_distintos if pedidos_distintos else None
-    )
+    ticket_medio = receita_total / pedidos_distintos if pedidos_distintos else None
 
     return {
         "summary": {

@@ -16,9 +16,7 @@ class Settings(BaseSettings):
     db_port: int = Field(default=5432, validation_alias="DB_PORT")
     db_name: str = Field(default="dataflow", validation_alias="POSTGRES_DB")
     db_user: str = Field(default="dataflow", validation_alias="POSTGRES_USER")
-    db_password: str = Field(
-        default="dataflow-local-only", validation_alias="POSTGRES_PASSWORD"
-    )
+    db_password: str = Field(default="dataflow-local-only", validation_alias="POSTGRES_PASSWORD")
     alerta_queda_receita_percentual: Decimal = Field(
         default=Decimal("20"),
         gt=0,

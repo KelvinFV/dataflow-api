@@ -11,6 +11,7 @@ from dataflow.adapters.ingestion.processamento_importacao import (
     processar_e_persistir_csv,
 )
 from dataflow.adapters.persistence.banco_dados import SessionLocal
+from dataflow.infrastructure.logging import configurar_logging
 
 
 def _criar_parser() -> argparse.ArgumentParser:
@@ -39,6 +40,7 @@ def _imprimir_erros(erros: list[dict[str, object]]) -> None:
 
 def executar() -> None:
     """Executa o comando solicitado e termina com o código de saída correspondente."""
+    configurar_logging()
     argumentos = _criar_parser().parse_args()
     arquivo: Path = argumentos.arquivo
 

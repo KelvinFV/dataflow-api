@@ -2,10 +2,13 @@
 
 from fastapi import FastAPI
 
-from dataflow.adapters.http.routes.health import router as health_router
 from dataflow.adapters.http.routes.alertas import router as alertas_router
-from dataflow.adapters.http.routes.indicadores import router as indicadores_router
+from dataflow.adapters.http.routes.health import router as health_router
 from dataflow.adapters.http.routes.importacoes import router as importacoes_router
+from dataflow.adapters.http.routes.indicadores import router as indicadores_router
+from dataflow.infrastructure.logging import configurar_logging
+
+configurar_logging()
 
 app = FastAPI(
     title="DataFlow API",
