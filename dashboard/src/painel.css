@@ -1030,3 +1030,117 @@ td:last-child {
     transition-duration: 0.01ms !important;
   }
 }
+
+.cartao-importacao {
+  margin-top: 18px;
+}
+.cartao-importacao__cabecalho {
+  align-items: flex-start;
+}
+.importacao-limite {
+  color: #748078;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.grade-importacao {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 17px;
+}
+.formulario-importacao {
+  align-content: start;
+  background: #fafcfb;
+  border: 1px solid #e8ede9;
+  border-radius: 10px;
+  display: grid;
+  gap: 9px;
+  padding: 16px;
+}
+.formulario-importacao > label {
+  color: #23322b;
+  font-size: 13px;
+  font-weight: 650;
+}
+.formulario-importacao > p {
+  color: #66736b;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0;
+}
+.formulario-importacao input[type='file'] {
+  color: #59675f;
+  font: inherit;
+  font-size: 11px;
+  max-width: 100%;
+}
+.formulario-importacao input[type='file']::file-selector-button {
+  background: #edf3ef;
+  border: 1px solid #d9e2dc;
+  border-radius: 6px;
+  color: #34423a;
+  cursor: pointer;
+  margin-right: 8px;
+  padding: 7px 10px;
+}
+.formulario-importacao > small {
+  color: #748078;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.formulario-importacao > button {
+  background: #203b32;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  justify-self: start;
+  padding: 9px 13px;
+}
+.formulario-importacao > button:hover:not(:disabled) {
+  background: #2d5144;
+}
+.formulario-importacao > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.importacao-resultado,
+.importacao-erro {
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 2px 0 0;
+  padding: 10px;
+}
+.importacao-resultado {
+  background: #edf7e9;
+  color: #34582e;
+  display: grid;
+  gap: 4px;
+}
+.importacao-resultado ul {
+  margin: 3px 0 0;
+  padding-left: 17px;
+}
+.importacao-resultado li + li {
+  margin-top: 3px;
+}
+.importacao-resultado small {
+  color: #59675f;
+}
+.importacao-erro {
+  background: #fff0ee;
+  color: #a32720;
+}
+
+@media (max-width: 700px) {
+  .grade-importacao {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .importacao-limite {
+    display: none;
+  }
+}

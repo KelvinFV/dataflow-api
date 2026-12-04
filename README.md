@@ -2,7 +2,7 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** em desenvolvimento. A API oferece importação e análise de vendas, alertas de queda de receita, importação de snapshot de estoque e alertas de saldo baixo. A CLI e o dashboard React apresentam essas informações.
+> **Status:** em desenvolvimento. A API oferece importação e análise de vendas, alertas de queda de receita, importação de snapshot de estoque e alertas de saldo baixo. A CLI e o dashboard React apresentam essas informações; o dashboard também permite enviar os CSVs.
 
 ## Etapas de implementação
 
@@ -18,6 +18,9 @@ Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos 
 - [x] **10. Revisão final do backend** — suíte de testes, lint, formatação, configuração do Compose, build da API, documentação da API e limitações revisados.
 - [x] **11. Dashboard** — interface React responsiva conectada à API, com filtros, indicadores, gráficos, alertas e estados de carregamento, erro e vazio.
 - [x] **12. Alertas de estoque** — importação independente de snapshot CSV, consulta de produtos no limite ou esgotados, filtros dimensionais, integração ao dashboard e amostras ampliadas.
+- [x] **13. Importação no dashboard** — envio de CSVs de vendas e estoque, resumo dos resultados, erros de validação e atualização dos indicadores.
+- [ ] **14. Histórico de estoque** — guardar snapshots e comparar os saldos entre importações; proposta e critérios em `docs/proposta-historico-estoque.md`.
+- [ ] **15. Materiais de publicação** — capturas reais e revisão final da apresentação do portfólio.
 
 ## Objetivo
 
@@ -166,10 +169,13 @@ Cada importação concluída ou repetida gera uma linha JSON com identificador, 
 5. Consultar indicadores com período obrigatório e filtros opcionais de produto e categoria.
 6. Consultar alertas e os valores usados em cada comparação.
 7. Executar a importação por CLI, reutilizando as regras da API.
+8. Importar vendas e atualizar o snapshot de estoque pelo dashboard, acompanhando os resultados e erros.
 
 ## Dashboard
 
 O dashboard em `dashboard/` apresenta indicadores de vendas e alertas fornecidos pela API. Foi implementado com React, TypeScript e Vite e mantém as regras de cálculo no backend. Consulte [dashboard/README.md](dashboard/README.md) para requisitos, execução, configuração do proxy da API, testes e build.
+
+Consulte [docs/apresentacao.md](docs/apresentacao.md) para o resumo do projeto, roteiro de demonstração e preparação das capturas para o portfólio.
 
 ## Stack
 
@@ -306,7 +312,8 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 ## Próximas etapas
 
-1. Preparar screenshots e materiais de apresentação do dashboard para a publicação do repositório.
+1. Implementar o histórico de estoque após aprovação do plano estrutural.
+2. Capturar o dashboard com os CSVs demonstrativos importados e finalizar os materiais de apresentação.
 
 ## Licença
 

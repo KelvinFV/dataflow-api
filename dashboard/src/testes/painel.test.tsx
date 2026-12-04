@@ -155,6 +155,85 @@ describe('painel de vendas', () => {
     expect(await screen.findByText(/Nenhum snapshot de estoque foi importado/)).toBeInTheDocument()
   })
 
+  it('envia um CSV de vendas e exibe o resumo com erros de validação', async () => {
+    const enviar = vi.fn(async (entrada: RequestInfo | URL, _configuracao?: RequestInit) => {
+      const endereco = String(entrada)
+      if (endereco.endsWith('/api/v1/imports'))
+        return criarResposta({
+          id: 'importacao-1',
+          filename: 'vendas.csv',
+          status: 'COMPLETED_WITH_ERRORS',
+          rows_seen: 2,
+          accepted_rows: 1,
+          rejected_rows: 1,
+          duplicate: false,
+        })
+      if (endereco.endsWith('/api/v1/imports/importacao-1/errors'))
+        return criarResposta({
+          import_id: 'importacao-1',
+          errors: [
+            {
+              row_number: 3,
+              field: 'quantity',
+              code: 'invalid_number',
+              message: 'A quantidade deve ser positiva.',
+            },
+          ],
+        })
+      if (endereco.includes('/api/v1/inventory/alerts')) return criarResposta(alertasEstoque)
+      if (endereco.includes('/api/v1/alerts?')) return criarResposta(alerta)
+      return criarResposta(indicadores)
+    })
+    vi.stubGlobal('fetch', enviar)
+    render(<Painel />)
+    await screen.findByText('Receita total')
+
+    fireEvent.change(screen.getByLabelText('Vendas'), {
+      target: { files: [new File(['conteudo'], 'vendas.csv', { type: 'text/csv' })] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Importar vendas' }))
+
+    expect(await screen.findByText('Importação de vendas concluída')).toBeInTheDocument()
+    expect(
+      screen.getByText(/Linha 3 · quantity: A quantidade deve ser positiva/),
+    ).toBeInTheDocument()
+    const chamadaUpload = enviar.mock.calls.find(([entrada]) =>
+      String(entrada).endsWith('/api/v1/imports'),
+    )
+    expect(chamadaUpload).toBeDefined()
+    expect(chamadaUpload?.[1]).toMatchObject({ method: 'POST' })
+  })
+
+  it('envia o snapshot completo de estoque e mostra os totais importados', async () => {
+    const enviar = vi.fn(async (entrada: RequestInfo | URL, _configuracao?: RequestInit) => {
+      const endereco = String(entrada)
+      if (endereco.endsWith('/api/v1/inventory'))
+        return criarResposta({
+          products_imported: 50,
+          low_stock_products: 10,
+          out_of_stock_products: 3,
+        })
+      if (endereco.includes('/api/v1/inventory/alerts')) return criarResposta(alertasEstoque)
+      if (endereco.includes('/api/v1/alerts?')) return criarResposta(alerta)
+      return criarResposta(indicadores)
+    })
+    vi.stubGlobal('fetch', enviar)
+    render(<Painel />)
+    await screen.findByText('Receita total')
+
+    fireEvent.change(screen.getByLabelText('Estoque atual'), {
+      target: { files: [new File(['snapshot'], 'estoque.csv', { type: 'text/csv' })] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Importar estoque' }))
+
+    expect(await screen.findByText('Snapshot de estoque atualizado')).toBeInTheDocument()
+    expect(screen.getByText('50 produtos monitorados')).toBeInTheDocument()
+    const chamadaUpload = enviar.mock.calls.find(([entrada]) =>
+      String(entrada).endsWith('/api/v1/inventory'),
+    )
+    expect(chamadaUpload?.[1]).toMatchObject({ method: 'PUT' })
+  })
+
   it('mostra estado vazio se o período não tiver vendas', async () => {
     const semVendas = {
       ...indicadores,

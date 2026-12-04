@@ -32,7 +32,7 @@ Interface React responsiva para consultar os indicadores e alertas de vendas da 
 
 O Vite encaminha `/api`, `/docs`, `/openapi.json` e `/health` para a API local. Para usar outro endereço, copie `.env.example` para `.env.local` e ajuste `DATAFLOW_API_PROXY_TARGET`. Em uma instalação publicada, configure `VITE_API_URL` com a URL acessível pelo navegador.
 
-O período inicial do painel corresponde ao CSV ampliado (`2026-12-01` a `2026-12-04`). Importe `exemplos/vendas_exemplo_ampliado.csv` pela API para visualizar 50 produtos e 200 linhas de venda. Para preencher os alertas, importe também `exemplos/estoque_exemplo.csv` pela rota `PUT /api/v1/inventory`. A importação de vendas não altera os saldos de estoque.
+O período inicial do painel corresponde ao CSV ampliado (`2026-12-01` a `2026-12-04`). Na seção **Importar dados**, selecione `exemplos/vendas_exemplo_ampliado.csv` para carregar 200 linhas de vendas e `exemplos/estoque_exemplo.csv` para preencher os alertas. A tela mostra aceitas/rejeitadas e exemplos dos erros de validação; o envio de estoque informa o total de alertas e esgotados. O CSV de estoque substitui o snapshot inteiro, e importar vendas não altera os saldos.
 
 ## Testes e build
 

@@ -72,6 +72,29 @@ export type RespostaAlertasEstoque = {
   items: ItemAlertaEstoque[]
 }
 
+export type ErroValidacaoImportacao = {
+  row_number: number | null
+  field: string | null
+  code: string
+  message: string
+}
+
+export type ResultadoImportacaoVendas = {
+  id: string
+  filename: string
+  status: 'COMPLETED' | 'COMPLETED_WITH_ERRORS' | 'FAILED'
+  rows_seen: number
+  accepted_rows: number
+  rejected_rows: number
+  duplicate: boolean
+}
+
+export type ResultadoImportacaoEstoque = {
+  products_imported: number
+  low_stock_products: number
+  out_of_stock_products: number
+}
+
 export const enderecoApi = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 async function obterJson<T>(caminho: string, sinal: AbortSignal): Promise<T> {
@@ -140,4 +163,44 @@ export function consultarAlertasEstoque(
   if (filtros.categoria) parametros.set('category', filtros.categoria)
   const consulta = parametros.size ? `?${parametros.toString()}` : ''
   return obterJson(`/api/v1/inventory/alerts${consulta}`, sinal)
+}
+
+async function enviarCsv<T>(caminho: string, arquivo: File, metodo: 'POST' | 'PUT'): Promise<T> {
+  const formulario = new FormData()
+  formulario.set('arquivo', arquivo)
+  const resposta = await fetch(`${enderecoApi}${caminho}`, {
+    method: metodo,
+    headers: { Accept: 'application/json' },
+    body: formulario,
+  })
+
+  if (!resposta.ok) {
+    let mensagem = `A API respondeu com o status ${resposta.status}.`
+    try {
+      const corpo = (await resposta.json()) as {
+        detail?: string | { message?: string }
+      }
+      if (typeof corpo.detail === 'string') mensagem = corpo.detail
+      else if (corpo.detail?.message) mensagem = corpo.detail.message
+    } catch {
+      // Mantém a mensagem de status quando a resposta não contém JSON.
+    }
+    throw new Error(mensagem)
+  }
+
+  return (await resposta.json()) as T
+}
+
+export function importarCsvVendas(arquivo: File): Promise<ResultadoImportacaoVendas> {
+  return enviarCsv('/api/v1/imports', arquivo, 'POST')
+}
+
+export function importarCsvEstoque(arquivo: File): Promise<ResultadoImportacaoEstoque> {
+  return enviarCsv('/api/v1/inventory', arquivo, 'PUT')
+}
+
+export function consultarErrosImportacao(
+  identificador: string,
+): Promise<{ errors: ErroValidacaoImportacao[] }> {
+  return obterJson(`/api/v1/imports/${identificador}/errors`, new AbortController().signal)
 }

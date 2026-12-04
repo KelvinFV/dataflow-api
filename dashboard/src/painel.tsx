@@ -13,6 +13,7 @@ import {
 import { GraficoEvolucao } from './componentes/GraficoEvolucao'
 import { ListaCategorias, TabelaProdutos } from './componentes/TabelaDesempenho'
 import { TabelaEstoque } from './componentes/TabelaEstoque'
+import { ImportarArquivos } from './componentes/ImportarArquivos'
 import {
   formatarData,
   formatarMoeda,
@@ -358,6 +359,8 @@ export default function Painel() {
               Limpar
             </button>
           </section>
+
+          <ImportarArquivos aoConcluir={atualizarPainel} />
 
           {!datasValidas && (
             <div className="aviso aviso--erro" role="alert">
