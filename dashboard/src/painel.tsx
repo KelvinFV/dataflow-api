@@ -1,0 +1,532 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  consultarAlerta,
+  consultarIndicadores,
+  consultarOpcoesDimensoes,
+  enderecoApi,
+  type FiltrosPainel,
+  type RespostaAlerta,
+  type RespostaIndicadores,
+} from './dados/servico_api'
+import { GraficoEvolucao } from './componentes/GraficoEvolucao'
+import { ListaCategorias, TabelaProdutos } from './componentes/TabelaDesempenho'
+import {
+  formatarData,
+  formatarMoeda,
+  formatarPercentual,
+  formatarQuantidade,
+} from './utilitarios/formatacao'
+import './painel.css'
+
+type DadosPainel = {
+  indicadores: RespostaIndicadores
+  alerta: RespostaAlerta
+  opcoes: RespostaIndicadores
+}
+
+type ResultadoConsulta = { chave: string; erro: string | null }
+
+const filtrosIniciais: FiltrosPainel = {
+  dataInicial: '2026-11-01',
+  dataFinal: '2026-11-20',
+}
+
+function Icone({
+  nome,
+}: {
+  nome:
+    | 'marca'
+    | 'calendario'
+    | 'vendas'
+    | 'pedido'
+    | 'ticket'
+    | 'caixa'
+    | 'alerta'
+    | 'documento'
+    | 'atualizar'
+}) {
+  const caminhos = {
+    marca: (
+      <>
+        <path d="M4 17V9m6 8V4m6 13v-5m6 5V7" />
+        <path d="M2 21h20" />
+      </>
+    ),
+    calendario: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M16 3v4M8 3v4M3 10h18" />
+      </>
+    ),
+    vendas: (
+      <>
+        <path d="M3 17 9 11l4 4 8-9" />
+        <path d="M15 6h6v6" />
+      </>
+    ),
+    pedido: (
+      <>
+        <path d="M8 6h13M8 12h13M8 18h13" />
+        <circle cx="3" cy="6" r="1" />
+        <circle cx="3" cy="12" r="1" />
+        <circle cx="3" cy="18" r="1" />
+      </>
+    ),
+    ticket: (
+      <>
+        <path d="M3 7a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4h18a2 2 0 0 0 0-4v-2a2 2 0 0 0 0-4Z" />
+        <path d="M13 7v2m0 3v2m0 3v2" />
+      </>
+    ),
+    caixa: (
+      <>
+        <path d="m3 7 9-4 9 4-9 4-9-4Z" />
+        <path d="M3 7v10l9 4 9-4V7M12 11v10" />
+      </>
+    ),
+    alerta: (
+      <>
+        <path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20h15.8a2 2 0 0 0 1.7-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+        <path d="M12 9v4m0 3h.01" />
+      </>
+    ),
+    documento: (
+      <>
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+        <path d="M14 2v6h6M8 13h8m-8 4h8" />
+      </>
+    ),
+    atualizar: (
+      <>
+        <path d="M20 7v5h-5" />
+        <path d="M4 17v-5h5" />
+        <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" />
+      </>
+    ),
+  }
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {caminhos[nome]}
+    </svg>
+  )
+}
+
+function CartaoIndicador({
+  titulo,
+  valor,
+  detalhe,
+  icone,
+}: {
+  titulo: string
+  valor: string
+  detalhe: string
+  icone: 'vendas' | 'pedido' | 'ticket' | 'caixa'
+}) {
+  return (
+    <article className="cartao-indicador">
+      <div className="cartao-indicador__topo">
+        <span>{titulo}</span>
+        <span className="cartao-indicador__icone">
+          <Icone nome={icone} />
+        </span>
+      </div>
+      <strong className="cartao-indicador__valor">{valor}</strong>
+      <span className="cartao-indicador__detalhe">{detalhe}</span>
+    </article>
+  )
+}
+
+export default function Painel() {
+  const [filtros, setFiltros] = useState(filtrosIniciais)
+  const [dados, setDados] = useState<DadosPainel | null>(null)
+  const [resultadoConsulta, setResultadoConsulta] = useState<ResultadoConsulta | null>(null)
+  const [numeroAtualizacao, setNumeroAtualizacao] = useState(0)
+  const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
+  const datasValidas = Boolean(
+    filtros.dataInicial && filtros.dataFinal && filtros.dataInicial <= filtros.dataFinal,
+  )
+  const chaveConsulta = `${JSON.stringify(filtros)}:${numeroAtualizacao}`
+  const carregando = datasValidas && resultadoConsulta?.chave !== chaveConsulta
+  const erro = resultadoConsulta?.chave === chaveConsulta ? resultadoConsulta.erro : null
+
+  useEffect(() => {
+    if (!datasValidas) return
+
+    const controlador = new AbortController()
+    const chave = chaveConsulta
+
+    Promise.all([
+      consultarIndicadores(filtros, controlador.signal),
+      consultarOpcoesDimensoes(filtros, controlador.signal),
+      consultarAlerta(filtros, controlador.signal),
+    ])
+      .then(([indicadores, opcoes, alerta]) => {
+        setDados({ indicadores, opcoes, alerta })
+        setAtualizadoEm(new Date())
+        setResultadoConsulta({ chave, erro: null })
+      })
+      .catch((falha: unknown) => {
+        if (falha instanceof DOMException && falha.name === 'AbortError') return
+        setResultadoConsulta({
+          chave,
+          erro: falha instanceof Error ? falha.message : 'Não foi possível carregar os dados.',
+        })
+      })
+
+    return () => controlador.abort()
+  }, [chaveConsulta, datasValidas, filtros])
+
+  const produtos = useMemo(() => dados?.opcoes.by_product ?? [], [dados])
+  const categorias = useMemo(() => dados?.opcoes.by_category ?? [], [dados])
+  const resumo = dados?.indicadores.summary
+  function alterarFiltro(chave: keyof FiltrosPainel, valor: string) {
+    setFiltros((atuais) => ({ ...atuais, [chave]: valor || undefined }))
+  }
+
+  function atualizarPainel() {
+    setNumeroAtualizacao((atual) => atual + 1)
+  }
+
+  return (
+    <div className="estrutura">
+      <aside className="barra-lateral">
+        <a className="marca" href="#inicio" aria-label="DataFlow, início">
+          <span className="marca__icone">
+            <Icone nome="marca" />
+          </span>
+          <span>
+            dataflow<span className="marca__ponto">.</span>
+          </span>
+        </a>
+        <div className="navegacao__titulo">ESPAÇO DE TRABALHO</div>
+        <nav aria-label="Navegação principal">
+          <a
+            className="navegacao__item navegacao__item--ativo"
+            href="#visao-geral"
+            aria-current="page"
+          >
+            <span className="navegacao__simbolo">▦</span>Visão geral
+          </a>
+          <a className="navegacao__item" href="#produtos">
+            <span className="navegacao__simbolo">◫</span>Produtos
+          </a>
+          <a className="navegacao__item" href="#categorias">
+            <span className="navegacao__simbolo">◷</span>Categorias
+          </a>
+        </nav>
+        <div className="barra-lateral__rodape">
+          <div className="api-status" aria-live="polite">
+            <span
+              className={`api-status__ponto ${erro ? 'api-status__ponto--erro' : carregando ? 'api-status__ponto--carregando' : ''}`}
+            />
+            <span>API DataFlow</span>
+            <small>{erro ? 'indisponível' : carregando ? 'conectando' : 'conectada'}</small>
+          </div>
+          <a className="documentacao" href={`${enderecoApi}/docs`} target="_blank" rel="noreferrer">
+            <Icone nome="documento" /> Documentação da API <span aria-hidden="true">↗</span>
+          </a>
+          <span className="versao">DATAFLOW ANALYTICS · V1.0</span>
+        </div>
+      </aside>
+
+      <main className="conteudo" id="inicio">
+        <header className="cabecalho">
+          <div className="cabecalho__contexto">
+            <span>DataFlow</span>
+            <span aria-hidden="true">/</span>
+            <strong>Visão geral</strong>
+          </div>
+          <div className="cabecalho__acoes">
+            {atualizadoEm && (
+              <span className="atualizado">
+                Atualizado às{' '}
+                {new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(
+                  atualizadoEm,
+                )}
+              </span>
+            )}
+            <button
+              className="botao-icone"
+              type="button"
+              onClick={atualizarPainel}
+              aria-label="Atualizar dados"
+              title="Atualizar dados"
+            >
+              <Icone nome="atualizar" />
+            </button>
+            <span className="avatar" aria-label="Painel de demonstração">
+              DF
+            </span>
+          </div>
+        </header>
+
+        <section className="pagina" id="visao-geral">
+          <div className="titulo-pagina">
+            <div>
+              <span className="sobretitulo">ANÁLISE DE VENDAS</span>
+              <h1>Visão geral</h1>
+              <p>Acompanhe o desempenho das suas vendas em um só lugar.</p>
+            </div>
+            <div className="periodo-resumo">
+              <span className="periodo-resumo__icone">
+                <Icone nome="calendario" />
+              </span>
+              <span>
+                {formatarData(filtros.dataInicial, { year: 'numeric' })} —{' '}
+                {formatarData(filtros.dataFinal, { year: 'numeric' })}
+              </span>
+            </div>
+          </div>
+
+          <section className="filtros" aria-label="Filtros do painel">
+            <div className="filtros__titulo">
+              <span className="filtros__marca" />
+              <div>
+                <strong>Refinar dados</strong>
+                <small>Os indicadores acompanham os filtros aplicados</small>
+              </div>
+            </div>
+            <label className="campo-data">
+              <span>De</span>
+              <input
+                aria-label="Data inicial"
+                type="date"
+                value={filtros.dataInicial}
+                max={filtros.dataFinal || undefined}
+                onChange={(evento) => alterarFiltro('dataInicial', evento.target.value)}
+              />
+            </label>
+            <label className="campo-data">
+              <span>Até</span>
+              <input
+                aria-label="Data final"
+                type="date"
+                value={filtros.dataFinal}
+                min={filtros.dataInicial}
+                max={obterDataAtual()}
+                onChange={(evento) => alterarFiltro('dataFinal', evento.target.value)}
+              />
+            </label>
+            <label className="campo-selecao">
+              <span>Produto</span>
+              <select
+                aria-label="Filtrar por produto"
+                value={filtros.identificadorProduto ?? ''}
+                onChange={(evento) => alterarFiltro('identificadorProduto', evento.target.value)}
+              >
+                <option value="">Todos os produtos</option>
+                {produtos.map((produto) => (
+                  <option key={produto.product_id} value={produto.product_id}>
+                    {produto.product_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="campo-selecao">
+              <span>Categoria</span>
+              <select
+                aria-label="Filtrar por categoria"
+                value={filtros.categoria ?? ''}
+                onChange={(evento) => alterarFiltro('categoria', evento.target.value)}
+              >
+                <option value="">Todas as categorias</option>
+                {categorias.map((item) => (
+                  <option key={item.category} value={item.category}>
+                    {item.category}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="botao-limpar"
+              type="button"
+              onClick={() => setFiltros(filtrosIniciais)}
+            >
+              Limpar
+            </button>
+          </section>
+
+          {!datasValidas && (
+            <div className="aviso aviso--erro" role="alert">
+              A data inicial deve ser anterior ou igual à data final.
+            </div>
+          )}
+          {erro && (
+            <div className="aviso aviso--erro" role="alert">
+              <span>
+                <strong>Não foi possível carregar o painel.</strong>
+                <br />
+                {erro}
+                <br />
+                <small>Confira se a API está em execução e tente novamente.</small>
+              </span>
+              <button type="button" onClick={atualizarPainel}>
+                Tentar novamente
+              </button>
+            </div>
+          )}
+
+          {!datasValidas || (erro && !dados) ? null : carregando && !dados ? (
+            <div className="carregamento" role="status">
+              <span className="carregamento__giro" />
+              Carregando os indicadores…
+            </div>
+          ) : (
+            <>
+              {carregando && (
+                <div className="barra-atualizacao" role="status">
+                  Atualizando dados…
+                </div>
+              )}
+              <div className="grade-indicadores" aria-live="polite">
+                <CartaoIndicador
+                  titulo="Receita total"
+                  valor={formatarMoeda(resumo?.revenue ?? '0')}
+                  detalhe="No período selecionado"
+                  icone="vendas"
+                />
+                <CartaoIndicador
+                  titulo="Pedidos"
+                  valor={formatarQuantidade(resumo?.distinct_orders ?? 0)}
+                  detalhe="Pedidos únicos"
+                  icone="pedido"
+                />
+                <CartaoIndicador
+                  titulo="Ticket médio"
+                  valor={formatarMoeda(resumo?.average_order_value ?? null)}
+                  detalhe="Receita por pedido"
+                  icone="ticket"
+                />
+                <CartaoIndicador
+                  titulo="Itens vendidos"
+                  valor={formatarQuantidade(resumo?.total_quantity ?? 0)}
+                  detalhe="Unidades no período"
+                  icone="caixa"
+                />
+              </div>
+
+              {dados?.alerta && (
+                <section
+                  className={`cartao-alerta ${dados.alerta.alert_triggered ? 'cartao-alerta--ativo' : ''}`}
+                  aria-label="Alerta de queda de receita"
+                >
+                  <span className="cartao-alerta__icone">
+                    <Icone nome="alerta" />
+                  </span>
+                  <div className="cartao-alerta__texto">
+                    <strong>
+                      {dados.alerta.alert_triggered
+                        ? 'Queda de receita identificada'
+                        : dados.alerta.decline_percentage === null
+                          ? 'Sem base para comparação'
+                          : Number(dados.alerta.decline_percentage) > 0
+                            ? 'Queda abaixo do limite de alerta'
+                            : 'Receita sem queda no período'}
+                    </strong>
+                    <span>
+                      {dados.alerta.decline_percentage === null
+                        ? `Sem receita no período comparativo (${formatarData(dados.alerta.comparison_start_date, { year: 'numeric' })} a ${formatarData(dados.alerta.comparison_end_date, { year: 'numeric' })}).`
+                        : Number(dados.alerta.decline_percentage) > 0
+                          ? `Queda de ${formatarPercentual(String(-Number(dados.alerta.decline_percentage)))} em relação ao período anterior. Atual: ${formatarMoeda(dados.alerta.current_revenue)}; anterior: ${formatarMoeda(dados.alerta.previous_revenue)}.`
+                          : `Receita igual ou maior que no período anterior. Atual: ${formatarMoeda(dados.alerta.current_revenue)}; anterior: ${formatarMoeda(dados.alerta.previous_revenue)}.`}
+                    </span>
+                  </div>
+                  <span
+                    className={`cartao-alerta__status ${dados.alerta.alert_triggered ? 'cartao-alerta__status--ativo' : Number(dados.alerta.decline_percentage ?? 0) > 0 ? 'cartao-alerta__status--monitorar' : ''}`}
+                  >
+                    {dados.alerta.alert_triggered
+                      ? 'ATENÇÃO'
+                      : dados.alerta.decline_percentage === null
+                        ? 'SEM BASE'
+                        : Number(dados.alerta.decline_percentage) > 0
+                          ? 'ACOMPANHAR'
+                          : 'SEM QUEDA'}
+                  </span>
+                </section>
+              )}
+
+              {resumo && Number(resumo.revenue) === 0 && !erro && (
+                <div className="aviso aviso--neutro">
+                  <span>
+                    Não encontramos vendas nesse recorte. Ajuste o período ou importe os dados de
+                    exemplo.
+                  </span>
+                  <a href={`${enderecoApi}/docs`} target="_blank" rel="noreferrer">
+                    Abrir documentação da API ↗
+                  </a>
+                </div>
+              )}
+
+              <div className="grade-analises">
+                <section className="cartao" aria-labelledby="titulo-evolucao">
+                  <div className="cartao__cabecalho">
+                    <div>
+                      <h2 id="titulo-evolucao">Evolução da receita</h2>
+                      <p>Vendas diárias no período selecionado</p>
+                    </div>
+                    <span className="legenda">
+                      <i /> Receita
+                    </span>
+                  </div>
+                  <GraficoEvolucao
+                    dados={dados?.indicadores.daily_evolution ?? []}
+                    dataInicial={filtros.dataInicial}
+                    dataFinal={filtros.dataFinal}
+                  />
+                </section>
+                <section className="cartao" id="categorias" aria-labelledby="titulo-categorias">
+                  <div className="cartao__cabecalho">
+                    <div>
+                      <h2 id="titulo-categorias">Por categoria</h2>
+                      <p>Participação por receita</p>
+                    </div>
+                    <span className="cartao__mais" aria-hidden="true">
+                      •••
+                    </span>
+                  </div>
+                  <ListaCategorias categorias={dados?.indicadores.by_category ?? []} />
+                </section>
+              </div>
+
+              <section
+                className="cartao cartao-produtos"
+                id="produtos"
+                aria-labelledby="titulo-produtos"
+              >
+                <div className="cartao__cabecalho">
+                  <div>
+                    <h2 id="titulo-produtos">Produtos em destaque</h2>
+                    <p>Os cinco produtos com maior receita no período</p>
+                  </div>
+                  <span className="etiqueta-contagem">
+                    {formatarQuantidade(dados?.indicadores.by_product.length ?? 0)} produtos
+                  </span>
+                </div>
+                <TabelaProdutos produtos={dados?.indicadores.by_product ?? []} />
+              </section>
+
+              <footer className="rodape-painel">
+                <span>DataFlow Analytics</span>
+                <span>Dados em {dados?.indicadores.time_zone ?? 'America/Sao_Paulo'}</span>
+                <span>Indicadores baseados em vendas importadas</span>
+              </footer>
+            </>
+          )}
+        </section>
+      </main>
+    </div>
+  )
+}
+
+function obterDataAtual(): string {
+  const agora = new Date()
+  return `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`
+}

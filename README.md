@@ -2,7 +2,7 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** em desenvolvimento. A API oferece health check, ingestão e validação de CSV, persistência de importações, consulta de erros, indicadores e alertas de queda de receita. A importação por CLI também está disponível; o dashboard será desenvolvido após a revisão final do backend.
+> **Status:** em desenvolvimento. A API oferece health check, ingestão e validação de CSV, persistência de importações, consulta de erros, indicadores e alertas de queda de receita. A importação por CLI e o dashboard React de vendas estão disponíveis.
 
 ## Etapas de implementação
 
@@ -16,7 +16,7 @@ Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos 
 - [x] **8. Testes automatizados** — testes unitários e de integração para CSV, importações, indicadores, alertas, logs e CLI; última execução registrada: 31 testes aprovados.
 - [x] **9. Interface de linha de comando** — comando instalável que importa CSV reutilizando validação, persistência e idempotência.
 - [x] **10. Revisão final do backend** — suíte de testes, lint, formatação, configuração do Compose, build da API, documentação da API e limitações revisados.
-- [ ] **11. Dashboard** — etapa final, depois da conclusão e validação do backend.
+- [x] **11. Dashboard** — interface React responsiva conectada à API, com filtros, indicadores, gráficos, alertas e estados de carregamento, erro e vazio.
 
 ## Objetivo
 
@@ -35,7 +35,7 @@ Demonstrar uma aplicação backend em Python que processa dados em lote com regr
 ### Fora do escopo
 
 - Machine learning ou previsões apresentadas como inteligência artificial.
-- Dashboard ou interface web própria nesta etapa do serviço; uma interface será avaliada ao final do projeto.
+- Interface web não fazia parte da primeira versão do backend; o dashboard final do DataFlow está descrito em seção própria.
 - Integração direta com StockFlow ou outros sistemas externos.
 - Gestão de pedidos, produtos ou estoque.
 - Alertas de estoque, que exigiriam uma fonte de dados de inventário.
@@ -143,9 +143,9 @@ Cada importação concluída ou repetida gera uma linha JSON com identificador, 
 6. Consultar alertas e os valores usados em cada comparação.
 7. Executar a importação por CLI, reutilizando as regras da API.
 
-## Próxima interface planejada
+## Dashboard
 
-O dashboard será iniciado após a revisão final do backend; ele continua sendo a última etapa do projeto.
+O dashboard em `dashboard/` apresenta indicadores de vendas e alertas fornecidos pela API. Foi implementado com React, TypeScript e Vite e mantém as regras de cálculo no backend. Consulte [dashboard/README.md](dashboard/README.md) para requisitos, execução, configuração do proxy da API, testes e build.
 
 ## Stack
 
@@ -153,6 +153,7 @@ O dashboard será iniciado após a revisão final do backend; ele continua sendo
 - FastAPI e Pydantic para HTTP e validação dos contratos.
 - SQLAlchemy e consultas SQL para agregações de vendas no banco.
 - PostgreSQL e SQLAlchemy para persistência.
+- React, TypeScript e Vite para o dashboard de vendas.
 - Alembic para migrações versionadas do schema.
 - pytest para testes; Ruff para lint e formatação.
 - Docker Compose para execução local reproduzível.
@@ -258,6 +259,7 @@ tests/
   unit/
   integration/
   fixtures/
+dashboard/         # interface React, testes e instruções próprias
 docs/
 ```
 
@@ -280,7 +282,7 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 ## Próximas etapas
 
-1. Validar e documentar a API completa; só então iniciar o dashboard como etapa final.
+1. Preparar screenshots e materiais de apresentação do dashboard para a publicação do repositório.
 
 ## Licença
 
