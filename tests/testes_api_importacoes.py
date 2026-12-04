@@ -148,6 +148,24 @@ def teste_importa_snapshot_e_consulta_alertas_com_filtros(
         "low_stock_products": 1,
         "out_of_stock_products": 1,
     }
+    historico = test_client.get("/api/v1/inventory/history")
+    assert historico.status_code == 200
+    assert historico.json()["total"] == 1
+    snapshot = historico.json()["items"][0]
+    assert snapshot["products_total"] == 3
+    detalhe = test_client.get(f"/api/v1/inventory/history/snapshots/{snapshot['id']}")
+    assert detalhe.status_code == 200
+    assert detalhe.json()["total_items"] == 3
+    assert [item["status"] for item in detalhe.json()["items"]] == [
+        "OUT_OF_STOCK",
+        "LOW_STOCK",
+        "IN_STOCK",
+    ]
+    filtro_historico = test_client.get(
+        f"/api/v1/inventory/history/snapshots/{snapshot['id']}?product_id=p-2"
+    )
+    assert filtro_historico.json()["total_items"] == 1
+    assert filtro_historico.json()["items"][0]["product_id"] == "p-2"
     assert alertas.json()["snapshot_available"] is True
     assert alertas.json()["products_monitored"] == 3
     assert alertas.json()["total_alerts"] == 2
@@ -175,6 +193,34 @@ def teste_snapshot_invalido_preserva_estoque_anterior(
 
     assert resposta.status_code == 422
     assert test_client.get("/api/v1/inventory/alerts").json()["items"][0]["product_id"] == "p-1"
+    assert test_client.get("/api/v1/inventory/history").json()["total"] == 1
+
+
+def teste_historico_pagina_e_responde_nao_encontrado_para_snapshot_inexistente(
+    cliente: tuple[TestClient, Session],
+) -> None:
+    test_client, _ = cliente
+    for saldo in ("2", "1", "0"):
+        conteudo = (
+            "product_id,product_name,category,quantity_available,reorder_point\n"
+            f"p-1,Café,Mercearia,{saldo},5\n"
+        ).encode()
+        test_client.put(
+            "/api/v1/inventory", files={"arquivo": ("estoque.csv", conteudo, "text/csv")}
+        )
+
+    primeira_pagina = test_client.get("/api/v1/inventory/history?limit=2&offset=0")
+    segunda_pagina = test_client.get("/api/v1/inventory/history?limit=2&offset=2")
+    inexistente = test_client.get(
+        "/api/v1/inventory/history/snapshots/00000000-0000-0000-0000-000000000000"
+    )
+
+    assert primeira_pagina.json()["total"] == 3
+    assert len(primeira_pagina.json()["items"]) == 2
+    assert len(segunda_pagina.json()["items"]) == 1
+    datas = [item["imported_at"] for item in primeira_pagina.json()["items"]]
+    assert datas[0] >= datas[1]
+    assert inexistente.status_code == 404
 
 
 def teste_consulta_sem_snapshot_distingue_filtro_sem_resultado(

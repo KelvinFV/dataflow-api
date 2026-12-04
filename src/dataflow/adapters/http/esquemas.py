@@ -289,3 +289,40 @@ class ListaAlertasEstoque(BaseModel):
     out_of_stock_products: int
     low_stock_products: int
     items: list[ItemAlertaEstoque]
+
+
+class ResumoSnapshotEstoque(BaseModel):
+    """Contagens principais de uma importação histórica de estoque."""
+
+    id: UUID
+    imported_at: datetime
+    products_total: int
+    low_stock_products: int
+    out_of_stock_products: int
+
+
+class ListaHistoricoEstoque(BaseModel):
+    """Página ordenada do histórico de snapshots de estoque."""
+
+    items: list[ResumoSnapshotEstoque]
+    total: int
+    limit: int
+    offset: int
+
+
+class ItemSnapshotEstoque(BaseModel):
+    """Posição histórica de um produto em um snapshot."""
+
+    product_id: str
+    product_name: str
+    category: str
+    quantity_available: int
+    reorder_point: int
+    status: str
+
+
+class DetalheSnapshotEstoque(ResumoSnapshotEstoque):
+    """Snapshot completo com as posições históricas dos produtos."""
+
+    total_items: int
+    items: list[ItemSnapshotEstoque]

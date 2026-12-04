@@ -115,3 +115,51 @@ class InventarioProduto(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
+
+
+class SnapshotInventario(Base):
+    """Importação imutável com uma posição completa do estoque."""
+
+    __tablename__ = "inventory_snapshots"
+    __table_args__ = (
+        CheckConstraint("products_total >= 0", name="ck_inventory_snapshots_products_nonnegative"),
+        CheckConstraint("low_stock_products >= 0", name="ck_inventory_snapshots_low_nonnegative"),
+        CheckConstraint(
+            "out_of_stock_products >= 0",
+            name="ck_inventory_snapshots_out_nonnegative",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PostgreSQLUUID(as_uuid=True), primary_key=True, default=uuid4)
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    products_total: Mapped[int] = mapped_column(Integer, nullable=False)
+    low_stock_products: Mapped[int] = mapped_column(Integer, nullable=False)
+    out_of_stock_products: Mapped[int] = mapped_column(Integer, nullable=False)
+    items: Mapped[list["ItemSnapshotInventario"]] = relationship(
+        back_populates="snapshot", cascade="all, delete-orphan"
+    )
+
+
+class ItemSnapshotInventario(Base):
+    """Posição de um produto preservada em um snapshot de estoque."""
+
+    __tablename__ = "inventory_snapshot_items"
+    __table_args__ = (
+        CheckConstraint("quantity_available >= 0", name="ck_snapshot_quantity_nonnegative"),
+        CheckConstraint("reorder_point >= 0", name="ck_snapshot_reorder_nonnegative"),
+    )
+
+    snapshot_id: Mapped[UUID] = mapped_column(
+        PostgreSQLUUID(as_uuid=True),
+        ForeignKey("inventory_snapshots.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    product_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    product_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    category: Mapped[str] = mapped_column(String(255), nullable=False)
+    quantity_available: Mapped[int] = mapped_column(Integer, nullable=False)
+    reorder_point: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    snapshot: Mapped[SnapshotInventario] = relationship(back_populates="items")

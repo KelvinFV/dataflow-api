@@ -95,6 +95,35 @@ export type ResultadoImportacaoEstoque = {
   out_of_stock_products: number
 }
 
+export type SnapshotEstoque = {
+  id: string
+  imported_at: string
+  products_total: number
+  low_stock_products: number
+  out_of_stock_products: number
+}
+
+export type RespostaHistoricoEstoque = {
+  items: SnapshotEstoque[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export type ItemSnapshotEstoque = {
+  product_id: string
+  product_name: string
+  category: string
+  quantity_available: number
+  reorder_point: number
+  status: string
+}
+
+export type DetalheSnapshotEstoque = SnapshotEstoque & {
+  total_items: number
+  items: ItemSnapshotEstoque[]
+}
+
 export const enderecoApi = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
 
 async function obterJson<T>(caminho: string, sinal: AbortSignal): Promise<T> {
@@ -166,6 +195,21 @@ export function consultarAlertasEstoque(
   if (filtros.categoria) parametros.set('category', filtros.categoria)
   const consulta = parametros.size ? `?${parametros.toString()}` : ''
   return obterJson(`/api/v1/inventory/alerts${consulta}`, sinal)
+}
+
+export function consultarHistoricoEstoque(
+  limite: number,
+  deslocamento: number,
+  sinal: AbortSignal,
+): Promise<RespostaHistoricoEstoque> {
+  return obterJson(`/api/v1/inventory/history?limit=${limite}&offset=${deslocamento}`, sinal)
+}
+
+export function consultarDetalheSnapshot(
+  identificador: string,
+  sinal: AbortSignal,
+): Promise<DetalheSnapshotEstoque> {
+  return obterJson(`/api/v1/inventory/history/snapshots/${identificador}`, sinal)
 }
 
 async function enviarCsv<T>(caminho: string, arquivo: File, metodo: 'POST' | 'PUT'): Promise<T> {

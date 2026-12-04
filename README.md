@@ -20,7 +20,7 @@ Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos 
 - [x] **12. Alertas de estoque** — importação independente de snapshot CSV, consulta de produtos no limite ou esgotados, filtros dimensionais, integração ao dashboard e amostras ampliadas.
 - [x] **13. Importação no dashboard** — envio de CSVs de vendas e estoque, resumo dos resultados, erros de validação e atualização dos indicadores.
 - [x] **14. Abas analíticas do dashboard** — visão geral, lista pesquisável de produtos e análise de categorias com navegação por teclado.
-- [ ] **15. Histórico de estoque** — guardar snapshots e comparar os saldos entre importações; proposta e critérios em `docs/proposta-historico-estoque.md`.
+- [x] **15. Histórico de estoque** — snapshots imutáveis, preservação do saldo anterior na migração, endpoints paginados e comparação por produto no dashboard.
 - [ ] **16. Materiais de publicação** — capturas reais e revisão final da apresentação do portfólio.
 
 ## Objetivo
@@ -84,6 +84,8 @@ Cada execução guarda o SHA-256, nome do arquivo, estado final, contagem de lin
 | `GET` | `/api/v1/alerts` | Compara a receita com o período anterior e avalia o limite de queda |
 | `PUT` | `/api/v1/inventory` | Valida e substitui o snapshot completo enviado no campo multipart `arquivo` |
 | `GET` | `/api/v1/inventory/alerts` | Lista produtos no limite ou abaixo dele; filtros opcionais `product_id` e `category` |
+| `GET` | `/api/v1/inventory/history` | Lista snapshots recentes com paginação por `limit` (1–100) e `offset` |
+| `GET` | `/api/v1/inventory/history/snapshots/{snapshot_id}` | Consulta os itens preservados em um snapshot; filtro opcional `product_id` |
 | `GET` | `/health` | Verifica se o processo HTTP está respondendo |
 
 O primeiro envio retorna `201 Created`. O mesmo conteúdo reenviado retorna `200 OK` com `duplicate: true` e o identificador da execução já existente. Um CSV estruturalmente inválido também recebe uma execução persistida com estado `FAILED`; linhas inválidas dentro de um arquivo legível resultam em `COMPLETED_WITH_ERRORS`. Arquivos acima de 10 MiB recebem `413 Request Entity Too Large` e não são persistidos.
@@ -134,6 +136,8 @@ O arquivo foi importado pela API: as 60 linhas foram aceitas, nenhuma foi rejeit
 O estoque usa o arquivo separado `exemplos/estoque_exemplo.csv`, com `product_id`, `product_name`, `category`, `quantity_available` e `reorder_point`. Saldos e limites são inteiros não negativos. A importação substitui atomicamente o snapshot atual inteiro; se o CSV for inválido, o saldo anterior é preservado. Há alerta quando `quantity_available <= reorder_point`; saldo zero é classificado como esgotado. Importar vendas não deduz unidades do estoque, pois ainda não há registro de movimentações.
 
 O exemplo contém 50 produtos, dos quais 13 estão no limite ou abaixo dele, incluindo três esgotados. Seus identificadores correspondem aos da amostra ampliada de vendas.
+
+Cada importação válida cria um registro imutável do snapshot além de substituir o saldo atual, tudo na mesma transação. A migração `0003_historico_estoque` registra o saldo existente como snapshot inicial, quando há produtos; ela não recupera posições anteriores à migração. O histórico está disponível em `GET /api/v1/inventory/history?limit=20&offset=0` e cada composição em `GET /api/v1/inventory/history/snapshots/{snapshot_id}`. A rota de detalhe pode receber `product_id` para retornar somente a posição daquele produto. No dashboard, a seção **Histórico de estoque** lista importações e compara a quantidade de um produto entre snapshots. O histórico não representa movimentações ocorridas entre duas importações e não tem retenção automática.
 
 ## Indicadores
 

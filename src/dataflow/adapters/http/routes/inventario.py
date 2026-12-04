@@ -1,12 +1,16 @@
 """Rotas HTTP para importar snapshots e consultar alertas de estoque."""
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from dataflow.adapters.http.esquemas import (
+    DetalheSnapshotEstoque,
     ItemAlertaEstoque,
     ListaAlertasEstoque,
+    ListaHistoricoEstoque,
     RespostaErroAPI,
     ResultadoImportacaoEstoque,
 )
@@ -18,6 +22,8 @@ from dataflow.adapters.ingestion.processamento_importacao import LIMITE_ARQUIVO_
 from dataflow.adapters.persistence.banco_dados import obter_sessao
 from dataflow.adapters.persistence.repositorio_inventario import (
     consultar_alertas_estoque,
+    consultar_detalhe_snapshot,
+    consultar_historico_snapshots,
     consultar_resumo_estoque,
     substituir_snapshot_estoque,
 )
@@ -69,6 +75,49 @@ async def substituir_inventario(
         low_stock_products=resultado.alertas - resultado.esgotados,
         out_of_stock_products=resultado.esgotados,
     )
+
+
+@router.get(
+    "/history",
+    response_model=ListaHistoricoEstoque,
+    responses={422: {"model": RespostaErroAPI, "description": "Paginação inválida."}},
+)
+def listar_historico_estoque(
+    limit: int = Query(20, ge=1, le=100, description="Snapshots por página (máximo 100)."),
+    offset: int = Query(0, ge=0, description="Quantidade de registros a ignorar."),
+    sessao: Session = Depends(obter_sessao),
+) -> ListaHistoricoEstoque:
+    """Lista importações de estoque recentes com paginação."""
+    return ListaHistoricoEstoque.model_validate(
+        consultar_historico_snapshots(sessao, limite=limit, deslocamento=offset)
+    )
+
+
+@router.get(
+    "/history/snapshots/{snapshot_id}",
+    response_model=DetalheSnapshotEstoque,
+    responses={
+        404: {"model": RespostaErroAPI, "description": "Snapshot não encontrado."},
+        422: {"model": RespostaErroAPI, "description": "Identificador inválido."},
+    },
+)
+def consultar_snapshot_historico(
+    snapshot_id: UUID,
+    product_id: str | None = Query(
+        None,
+        min_length=1,
+        description="Filtra a posição histórica por produto.",
+    ),
+    sessao: Session = Depends(obter_sessao),
+) -> DetalheSnapshotEstoque:
+    """Consulta a composição preservada de um snapshot específico."""
+    detalhe = consultar_detalhe_snapshot(sessao, snapshot_id, product_id=product_id)
+    if detalhe is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Snapshot não encontrado.",
+        )
+    return DetalheSnapshotEstoque.model_validate(detalhe)
 
 
 @router.get(

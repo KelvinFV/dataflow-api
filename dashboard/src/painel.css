@@ -1225,6 +1225,108 @@ td:last-child {
   font-size: 10px;
   margin: 14px 0 -7px;
 }
+.cartao-historico {
+  margin-top: 17px;
+}
+.tabela-historico {
+  border-collapse: collapse;
+  min-width: 610px;
+  width: 100%;
+}
+.tabela-historico th,
+.tabela-historico td {
+  border-bottom: 1px solid #edf0ed;
+  padding: 11px 12px;
+  text-align: left;
+}
+.tabela-historico th {
+  color: #78847c;
+  font-size: 9px;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+.tabela-historico td {
+  color: #46534a;
+  font-size: 11px;
+}
+.botao-historico {
+  background: #edf3ef;
+  border: 1px solid #dce5df;
+  border-radius: 6px;
+  color: #365246;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  padding: 6px 9px;
+}
+.botao-historico:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.controles-historico {
+  align-items: center;
+  color: #78847c;
+  display: flex;
+  font-size: 10px;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.comparacao-historico {
+  border-top: 1px solid #edf0ed;
+  margin-top: 18px;
+  padding-top: 15px;
+}
+.comparacao-historico h3 {
+  color: #34443a;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+.campos-historico {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.campos-historico label {
+  display: grid;
+  gap: 5px;
+}
+.campos-historico label span {
+  color: #78847c;
+  font-size: 9px;
+}
+.campos-historico select {
+  background: #fbfcfa;
+  border: 1px solid #e6eae5;
+  border-radius: 6px;
+  color: #3c4941;
+  font: inherit;
+  font-size: 10px;
+  min-width: 0;
+  padding: 8px;
+}
+.resultado-comparacao {
+  background: #f7faf7;
+  border: 1px solid #e6eee8;
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 10px;
+  gap: 8px 20px;
+  margin-top: 12px;
+  padding: 12px;
+}
+.resultado-comparacao strong {
+  color: #365246;
+  flex-basis: 100%;
+}
+.historico-erro {
+  background: #fff0ee;
+  border-radius: 7px;
+  color: #a32720;
+  font-size: 11px;
+  padding: 10px;
+}
 .conteudo-aba--categorias .tabela-conteiner {
   margin-top: 20px;
 }
@@ -1249,5 +1351,8 @@ td:last-child {
   .busca-produto {
     min-width: 0;
     width: 100%;
+  }
+  .campos-historico {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -14,6 +14,7 @@ import { GraficoEvolucao } from './componentes/GraficoEvolucao'
 import { ListaCategorias, TabelaCategorias, TabelaProdutos } from './componentes/TabelaDesempenho'
 import { TabelaEstoque } from './componentes/TabelaEstoque'
 import { ImportarArquivos } from './componentes/ImportarArquivos'
+import { HistoricoEstoque } from './componentes/HistoricoEstoque'
 import {
   formatarData,
   formatarMoeda,
@@ -617,6 +618,8 @@ export default function Painel() {
                       </>
                     )}
                   </section>
+
+                  <HistoricoEstoque chaveAtualizacao={numeroAtualizacao} />
 
                   {resumo && Number(resumo.revenue) === 0 && !erro && (
                     <div className="aviso aviso--neutro">

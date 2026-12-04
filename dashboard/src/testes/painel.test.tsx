@@ -68,6 +68,75 @@ const alertasEstoque = {
   ],
 }
 
+const historicoEstoque = {
+  items: [
+    {
+      id: 'snapshot-atual',
+      imported_at: '2026-12-04T10:00:00-03:00',
+      products_total: 2,
+      low_stock_products: 1,
+      out_of_stock_products: 0,
+    },
+    {
+      id: 'snapshot-anterior',
+      imported_at: '2026-12-03T10:00:00-03:00',
+      products_total: 2,
+      low_stock_products: 0,
+      out_of_stock_products: 0,
+    },
+  ],
+  total: 2,
+  limit: 10,
+  offset: 0,
+}
+
+const detalhesHistorico = {
+  'snapshot-atual': {
+    ...historicoEstoque.items[0],
+    total_items: 2,
+    items: [
+      {
+        product_id: 'p-1',
+        product_name: 'Café',
+        category: 'Mercearia',
+        quantity_available: 3,
+        reorder_point: 5,
+        status: 'LOW_STOCK',
+      },
+      {
+        product_id: 'p-2',
+        product_name: 'Chá',
+        category: 'Bebidas',
+        quantity_available: 8,
+        reorder_point: 4,
+        status: 'IN_STOCK',
+      },
+    ],
+  },
+  'snapshot-anterior': {
+    ...historicoEstoque.items[1],
+    total_items: 2,
+    items: [
+      {
+        product_id: 'p-1',
+        product_name: 'Café',
+        category: 'Mercearia',
+        quantity_available: 7,
+        reorder_point: 5,
+        status: 'IN_STOCK',
+      },
+      {
+        product_id: 'p-2',
+        product_name: 'Chá',
+        category: 'Bebidas',
+        quantity_available: 9,
+        reorder_point: 4,
+        status: 'IN_STOCK',
+      },
+    ],
+  },
+}
+
 function criarResposta(conteudo: unknown, status = 200) {
   return new Response(JSON.stringify(conteudo), {
     status,
@@ -81,6 +150,11 @@ describe('painel de vendas', () => {
       'fetch',
       vi.fn(async (entrada: RequestInfo | URL) => {
         const endereco = String(entrada)
+        if (endereco.includes('/api/v1/inventory/history/snapshots/')) {
+          const id = endereco.split('/').at(-1) as keyof typeof detalhesHistorico
+          return criarResposta(detalhesHistorico[id])
+        }
+        if (endereco.includes('/api/v1/inventory/history?')) return criarResposta(historicoEstoque)
         if (endereco.includes('/api/v1/inventory/alerts')) return criarResposta(alertasEstoque)
         if (endereco.includes('/api/v1/alerts?')) return criarResposta(alerta)
         return criarResposta(indicadores)
@@ -121,6 +195,23 @@ describe('painel de vendas', () => {
     expect(screen.getByRole('row', { name: /Chá verde/ })).toBeInTheDocument()
     expect(screen.queryByRole('row', { name: /Café especial/ })).not.toBeInTheDocument()
     expect(screen.getByText('1 produto encontrado')).toBeInTheDocument()
+  })
+
+  it('mostra importações anteriores e compara a quantidade de um produto', async () => {
+    render(<Painel />)
+
+    expect(await screen.findByRole('heading', { name: 'Histórico de estoque' })).toBeInTheDocument()
+    expect(await screen.findByText('2 importações')).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /03\/12\/2026.*2.*0.*0/ })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: /Café · p-1/ })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Produto do histórico' }), {
+      target: { value: 'p-1' },
+    })
+
+    expect(await screen.findByText('-4 unidades de variação')).toBeInTheDocument()
+    expect(screen.getByText('3 unidades no snapshot selecionado')).toBeInTheDocument()
+    expect(screen.getByText('7 unidades no snapshot comparado')).toBeInTheDocument()
   })
 
   it('abre a aba de categorias com gráfico e tabela detalhada', async () => {
@@ -188,7 +279,9 @@ describe('painel de vendas', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (entrada: RequestInfo | URL) =>
-        String(entrada).includes('/api/v1/inventory/alerts')
+        String(entrada).includes('/api/v1/inventory/history?')
+          ? criarResposta({ items: [], total: 0, limit: 10, offset: 0 })
+          : String(entrada).includes('/api/v1/inventory/alerts')
           ? criarResposta({
               snapshot_available: false,
               products_monitored: 0,
@@ -212,6 +305,11 @@ describe('painel de vendas', () => {
   it('envia um CSV de vendas e exibe o resumo com erros de validação', async () => {
     const enviar = vi.fn(async (entrada: RequestInfo | URL, _configuracao?: RequestInit) => {
       const endereco = String(entrada)
+      if (endereco.includes('/api/v1/inventory/history/snapshots/')) {
+        const id = endereco.split('/').at(-1) as keyof typeof detalhesHistorico
+        return criarResposta(detalhesHistorico[id])
+      }
+      if (endereco.includes('/api/v1/inventory/history?')) return criarResposta(historicoEstoque)
       if (endereco.endsWith('/api/v1/imports'))
         return criarResposta({
           id: 'importacao-1',
@@ -261,6 +359,11 @@ describe('painel de vendas', () => {
   it('envia o snapshot completo de estoque e mostra os totais importados', async () => {
     const enviar = vi.fn(async (entrada: RequestInfo | URL, _configuracao?: RequestInit) => {
       const endereco = String(entrada)
+      if (endereco.includes('/api/v1/inventory/history/snapshots/')) {
+        const id = endereco.split('/').at(-1) as keyof typeof detalhesHistorico
+        return criarResposta(detalhesHistorico[id])
+      }
+      if (endereco.includes('/api/v1/inventory/history?')) return criarResposta(historicoEstoque)
       if (endereco.endsWith('/api/v1/inventory'))
         return criarResposta({
           products_imported: 50,
@@ -300,11 +403,13 @@ describe('painel de vendas', () => {
       'fetch',
       vi.fn(async (entrada: RequestInfo | URL) =>
         criarResposta(
-          String(entrada).includes('/api/v1/inventory/alerts')
-            ? alertasEstoque
-            : String(entrada).includes('/api/v1/alerts?')
-              ? { ...alerta, current_revenue: '0', previous_revenue: '0', decline_percentage: null }
-              : semVendas,
+          String(entrada).includes('/api/v1/inventory/history?')
+            ? historicoEstoque
+            : String(entrada).includes('/api/v1/inventory/alerts')
+              ? alertasEstoque
+              : String(entrada).includes('/api/v1/alerts?')
+                ? { ...alerta, current_revenue: '0', previous_revenue: '0', decline_percentage: null }
+                : semVendas,
         ),
       ),
     )

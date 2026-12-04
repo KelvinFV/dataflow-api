@@ -52,5 +52,6 @@ npm run build
 - Comparação de queda de receita em relação ao período anterior equivalente.
 - Alertas de estoque baixo e produtos esgotados, com filtros por produto e categoria.
 - Abas de visão geral, produtos e categorias. A aba de produtos lista todos os itens do período e permite buscar pelo nome ou código; categorias têm gráfico e tabela de pedidos, unidades e receita.
+- Histórico paginado de snapshots de estoque, com contagens por importação e comparação da quantidade de um produto entre duas posições registradas.
 
 Os valores e filtros são fornecidos pela API. O dashboard não duplica as regras de cálculo do backend. Os dados são exibidos no fuso informado pela API (`America/Sao_Paulo`).
