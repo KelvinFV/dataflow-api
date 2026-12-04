@@ -40,5 +40,31 @@ services:
       timeout: 3s
       retries: 10
 
+  banco_teste:
+    image: postgres:17-alpine
+    profiles: ["testes"]
+    environment:
+      POSTGRES_DB: dataflow_test
+      POSTGRES_USER: dataflow_test
+      POSTGRES_PASSWORD: somente-teste-local
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  testes:
+    profiles: ["testes"]
+    build:
+      context: .
+      target: testes
+    environment:
+      DATAFLOW_TEST_DATABASE_URL: postgresql+psycopg://dataflow_test:somente-teste-local@banco_teste:5432/dataflow_test
+    depends_on:
+      banco_teste:
+        condition: service_healthy
+
 volumes:
   postgres_data:

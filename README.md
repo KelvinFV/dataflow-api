@@ -130,6 +130,20 @@ As dependências atuais da aplicação estão declaradas em `pyproject.toml`. Co
 
 ## Executar localmente
 
+### Executar testes automatizados
+
+Os testes de integração usam um PostgreSQL próprio, com nome `dataflow_test`, iniciado pelo perfil `testes`. Eles não usam o banco normal da aplicação nem os dados existentes no volume `postgres_data`:
+
+```powershell
+docker compose --profile testes run --build --rm testes
+```
+
+O Compose inicia o banco isolado. Como `run --rm` remove apenas o contêiner de testes, pare o banco isolado após a execução:
+
+```powershell
+docker compose stop banco_teste
+```
+
 ### Com Docker Compose
 
 1. Copie o arquivo de exemplo de ambiente:
@@ -212,8 +226,7 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 1. Implementar indicadores de vendas por período, produto e categoria.
 2. Implementar alertas determinísticos de queda de receita.
-3. Adicionar testes unitários e de integração para as regras e os fluxos principais.
-4. Atualizar este README com os contratos e exemplos verificados.
+3. Criar a interface de dashboard depois de concluir e validar os recursos da API.
 
 ## Licença
 

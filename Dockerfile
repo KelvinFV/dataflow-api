@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -11,6 +11,16 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 
 RUN python -m pip install --no-cache-dir .
+
+FROM base AS testes
+
+RUN python -m pip install --no-cache-dir ".[testes]"
+COPY tests ./tests
+COPY exemplos ./exemplos
+
+CMD ["pytest"]
+
+FROM base AS api
 
 EXPOSE 8000
 
