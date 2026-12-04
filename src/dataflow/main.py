@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 
 from dataflow.adapters.http.routes.health import router as health_router
+from dataflow.adapters.http.routes.indicadores import router as indicadores_router
 from dataflow.adapters.http.routes.importacoes import router as importacoes_router
 
 app = FastAPI(
@@ -13,3 +14,4 @@ app = FastAPI(
 
 app.include_router(health_router)
 app.include_router(importacoes_router)
+app.include_router(indicadores_router)

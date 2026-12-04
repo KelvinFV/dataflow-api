@@ -2,7 +2,7 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** em desenvolvimento. A fundação da API, o endpoint de saúde, o leitor/validador CSV, a persistência e os endpoints HTTP de importação e consulta já estão implementados. Indicadores e alertas ainda estão planejados.
+> **Status:** em desenvolvimento. A API já oferece health check, ingestão e validação de CSV, persistência de importações, consulta de erros e indicadores de vendas. Alertas e CLI continuam planejados; o dashboard será considerado depois da conclusão e validação do backend.
 
 ## Objetivo
 
@@ -21,7 +21,7 @@ Demonstrar uma aplicação backend em Python que processa dados em lote com regr
 ### Fora do escopo
 
 - Machine learning ou previsões apresentadas como inteligência artificial.
-- Dashboard ou interface web própria.
+- Dashboard ou interface web própria nesta etapa do serviço; uma interface será avaliada ao final do projeto.
 - Integração direta com StockFlow ou outros sistemas externos.
 - Gestão de pedidos, produtos ou estoque.
 - Alertas de estoque, que exigiriam uma fonte de dados de inventário.
@@ -62,6 +62,7 @@ Cada execução guarda o SHA-256, nome do arquivo, estado final, contagem de lin
 | `POST` | `/api/v1/imports` | Envia um CSV pelo campo multipart `arquivo` (limite de 10 MiB) |
 | `GET` | `/api/v1/imports/{import_id}` | Consulta estado e contagens da importação |
 | `GET` | `/api/v1/imports/{import_id}/errors` | Consulta os erros detalhados de validação |
+| `GET` | `/api/v1/metrics` | Consulta indicadores por período e filtros de produto/categoria |
 | `GET` | `/health` | Verifica se o processo HTTP está respondendo |
 
 O primeiro envio retorna `201 Created`. O mesmo conteúdo reenviado retorna `200 OK` com `duplicate: true` e o identificador da execução já existente. Um CSV estruturalmente inválido também recebe uma execução persistida com estado `FAILED`; linhas inválidas dentro de um arquivo legível resultam em `COMPLETED_WITH_ERRORS`. Arquivos acima de 10 MiB recebem `413 Request Entity Too Large` e não são persistidos.
@@ -91,7 +92,15 @@ O arquivo foi importado pela API: as 60 linhas foram aceitas, nenhuma foi rejeit
 - **Evolução temporal:** receita e pedidos agrupados por dia.
 - **Desempenho por produto e categoria:** receita e quantidade vendida.
 
-Consultas por data usarão datas no fuso `America/Sao_Paulo`, com início e fim inclusivos. A documentação da API explicará como o filtro de datas é convertido para os instantes armazenados.
+`GET /api/v1/metrics` exige `start_date` e `end_date` no formato `AAAA-MM-DD`, ambos inclusivos no fuso `America/Sao_Paulo`. Os filtros opcionais `product_id` e `category` são aplicados ao resumo e a todos os agrupamentos. Períodos invertidos retornam `422 Unprocessable Entity`. Períodos sem vendas retornam receita e quantidade iguais a zero, ticket médio nulo e agrupamentos vazios. Os valores monetários e quantidades são serializados como decimais para preservar precisão.
+
+Exemplo de consulta:
+
+```powershell
+curl.exe "http://localhost:8000/api/v1/metrics?start_date=2026-11-01&end_date=2026-11-20&category=Mercearia"
+```
+
+A resposta contém `summary` (receita, pedidos distintos, ticket médio e quantidade), `daily_evolution`, `by_product` e `by_category`. A evolução diária converte os instantes persistidos para `America/Sao_Paulo` antes de agrupar. As agregações consideram as linhas aceitas e persistidas; importações parciais contribuem com suas linhas válidas.
 
 ## Alertas
 
@@ -107,13 +116,12 @@ A primeira regra compara a receita do período consultado com a receita do perí
 6. Consultar alertas e os valores usados em cada comparação.
 7. Executar a importação por CLI, reutilizando as regras da API.
 
-## Endpoints futuros
+## Endpoints planejados
 
-Os caminhos de indicadores e alertas ainda são uma proposta inicial e podem ser refinados ao definir os contratos HTTP:
+Indicadores já estão disponíveis. Alertas seguem planejados e seu contrato pode ser refinado antes da implementação:
 
 | Método | Rota | Finalidade |
 | --- | --- | --- |
-| `GET` | `/api/v1/metrics` | Consultar indicadores por período e filtros |
 | `GET` | `/api/v1/alerts` | Consultar alertas por período |
 
 ## Stack
@@ -205,7 +213,7 @@ tests/
 docs/
 ```
 
-A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI. A aplicação, a rota de health check, o leitor/validador CSV, os modelos de importação e o registro idempotente já existem; o endpoint de upload e os módulos de indicadores serão adicionados conforme o escopo avançar.
+A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI. A aplicação, a rota de health check, o leitor/validador CSV, os modelos de importação, o registro idempotente, os endpoints de upload e os indicadores já existem.
 
 ## Critérios de aceite
 
@@ -226,7 +234,8 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 1. Implementar indicadores de vendas por período, produto e categoria.
 2. Implementar alertas determinísticos de queda de receita.
-3. Criar a interface de dashboard depois de concluir e validar os recursos da API.
+3. Disponibilizar a importação por CLI reutilizando as regras da API.
+4. Validar e documentar a API completa; só então iniciar o dashboard como etapa final.
 
 ## Licença
 

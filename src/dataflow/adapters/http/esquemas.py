@@ -1,6 +1,7 @@
 """Esquemas de entrada e saída da API."""
 
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -41,3 +42,52 @@ class ListaErrosImportacao(BaseModel):
 
     import_id: UUID
     errors: list[ErroValidacao]
+
+
+class ResumoIndicadores(BaseModel):
+    """Indicadores consolidados para o período e filtros consultados."""
+
+    revenue: Decimal
+    distinct_orders: int
+    average_order_value: Decimal | None
+    total_quantity: Decimal
+
+
+class IndicadorDiario(BaseModel):
+    """Indicadores de vendas agrupados por dia no fuso local da API."""
+
+    date: date
+    revenue: Decimal
+    distinct_orders: int
+    quantity: Decimal
+
+
+class DesempenhoProduto(BaseModel):
+    """Indicadores agrupados por produto."""
+
+    product_id: str
+    product_name: str
+    revenue: Decimal
+    distinct_orders: int
+    quantity: Decimal
+
+
+class DesempenhoCategoria(BaseModel):
+    """Indicadores agrupados por categoria."""
+
+    category: str
+    revenue: Decimal
+    distinct_orders: int
+    quantity: Decimal
+
+
+class RespostaIndicadores(BaseModel):
+    """Resposta completa da consulta de indicadores de vendas."""
+
+    start_date: date
+    end_date: date
+    time_zone: str
+    summary: ResumoIndicadores
+    daily_evolution: list[IndicadorDiario]
+    by_product: list[DesempenhoProduto]
+    by_category: list[DesempenhoCategoria]
