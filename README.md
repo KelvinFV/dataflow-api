@@ -165,11 +165,13 @@ Com o PostgreSQL em execução e as variáveis de conexão configuradas no `.env
 python -m pip install -e .
 ```
 
-Depois de ativar esse ambiente virtual, importe um arquivo usando as mesmas regras da API:
+No Windows, execute pelo módulo Python para evitar bloqueios de políticas locais contra executáveis de script:
 
 ```powershell
-dataflow importar exemplos/vendas_exemplo.csv
+.\.venv\Scripts\python.exe -m dataflow.interface_linha_comando importar .\exemplos\vendas_exemplo.csv
 ```
+
+Em ambientes onde o executável de scripts do ambiente virtual é permitido, também é possível usar `dataflow importar exemplos/vendas_exemplo.csv`.
 
 O comando exibe o identificador, estado, contagens de linhas e erros encontrados. Os códigos de saída são `0` para importação concluída ou duplicada, `2` para importação parcial com linhas rejeitadas e `1` para falha do arquivo, limite excedido ou erro de banco. Arquivos acima de 10 MiB são recusados.
 

@@ -82,3 +82,7 @@ def executar() -> None:
     if execucao.status == "COMPLETED_WITH_ERRORS":
         raise SystemExit(2)
     raise SystemExit(1 if execucao.status == "FAILED" else 0)
+
+
+if __name__ == "__main__":
+    executar()
