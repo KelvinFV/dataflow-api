@@ -18,6 +18,13 @@ REQUIRED_COLUMNS = (
     "quantity",
     "unit_price",
 )
+MAX_FIELD_LENGTHS = {
+    "sale_id": 128,
+    "order_id": 128,
+    "product_id": 128,
+    "product_name": 255,
+    "category": 255,
+}
 
 
 class SalesCsvError(ValueError):
@@ -32,7 +39,7 @@ class SalesCsvError(ValueError):
 class ValidationIssue:
     """One validation issue associated with a physical CSV row."""
 
-    row_number: int
+    row_number: int | None
     field: str | None
     code: str
     message: str
@@ -159,6 +166,15 @@ def _parse_line(
             issues.append(
                 ValidationIssue(row_number, field, "required", f"O campo {field} é obrigatório.")
             )
+        elif field in MAX_FIELD_LENGTHS and len(values[field]) > MAX_FIELD_LENGTHS[field]:
+            issues.append(
+                ValidationIssue(
+                    row_number,
+                    field,
+                    "too_long",
+                    f"O campo {field} deve ter no máximo {MAX_FIELD_LENGTHS[field]} caracteres.",
+                )
+            )
 
     occurred_at: datetime | None = None
     if values["occurred_at"]:
@@ -183,6 +199,7 @@ def _parse_line(
         return None
 
     return SalesLine(
+        row_number=row_number,
         sale_id=values["sale_id"],
         order_id=values["order_id"],
         occurred_at=occurred_at,

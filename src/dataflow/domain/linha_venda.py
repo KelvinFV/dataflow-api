@@ -9,6 +9,7 @@ from decimal import Decimal
 class SalesLine:
     """A single validated product line belonging to a sales order."""
 
+    row_number: int
     sale_id: str
     order_id: str
     occurred_at: datetime

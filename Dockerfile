@@ -7,9 +7,11 @@ WORKDIR /app
 
 COPY pyproject.toml README.md ./
 COPY src ./src
+COPY alembic.ini ./
+COPY migrations ./migrations
 
 RUN python -m pip install --no-cache-dir .
 
 EXPOSE 8000
 
-CMD ["uvicorn", "dataflow.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "alembic upgrade head && uvicorn dataflow.main:app --host 0.0.0.0 --port 8000"]

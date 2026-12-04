@@ -2,7 +2,7 @@
 
 Serviço de ingestão e análise de dados de vendas. O DataFlow recebe arquivos CSV, valida e transforma os registros, calcula indicadores e disponibiliza os resultados por uma API REST.
 
-> **Status:** em desenvolvimento. A fundação da API, o endpoint de saúde e o leitor/validador CSV estão implementados. Upload HTTP, persistência, indicadores e alertas ainda estão planejados.
+> **Status:** em desenvolvimento. A fundação da API, o endpoint de saúde, o leitor/validador CSV e a persistência das execuções de importação estão implementados. Upload HTTP, consulta de importações, indicadores e alertas ainda estão planejados.
 
 ## Objetivo
 
@@ -41,7 +41,7 @@ O contrato inicial usa CSV separado por vírgulas, codificado em UTF-8 (com ou s
 | `quantity` | Quantidade vendida | Número positivo |
 | `unit_price` | Preço por unidade em BRL | Número positivo, ponto como separador decimal |
 
-O valor da linha é calculado pelo serviço como `quantity × unit_price`; ele não é recebido do CSV. Quantidade e preço aceitam números decimais finitos maiores que zero, com ponto como separador decimal. A data e hora deve seguir ISO 8601 e incluir fuso horário. Espaços nas extremidades dos valores são removidos antes da validação; os demais valores são preservados.
+O valor da linha é calculado pelo serviço como `quantity × unit_price`; ele não é recebido do CSV. Quantidade e preço aceitam números decimais finitos maiores que zero, com ponto como separador decimal. A data e hora deve seguir ISO 8601 e incluir fuso horário. Espaços nas extremidades dos valores são removidos antes da validação; os demais valores são preservados. `sale_id`, `order_id` e `product_id` aceitam até 128 caracteres; `product_name` e `category`, até 255.
 
 ```csv
 sale_id,order_id,occurred_at,product_id,product_name,category,quantity,unit_price
@@ -49,7 +49,11 @@ item-001,pedido-100,2026-12-01T10:30:00-03:00,prod-01,Café,Mercearia,2,18.50
 item-002,pedido-100,2026-12-01T10:30:00-03:00,prod-02,Filtro de papel,Acessórios,1,9.90
 ```
 
-O leitor e validador ficam independentes da camada HTTP. Cabeçalho vazio, coluna obrigatória ausente, coluna desconhecida/duplicada, codificação inválida ou CSV malformado rejeitam o arquivo inteiro. Linhas vazias são ignoradas; linha com quantidade de valores diferente do cabeçalho é rejeitada. Erros de conteúdo são reportados por linha e campo, e as demais linhas válidas continuam disponíveis para processamento. `sale_id` duplicado dentro do arquivo rejeita a ocorrência válida posterior; uma linha inválida não reserva esse identificador. `order_id` pode aparecer em várias linhas. A deduplicação do mesmo arquivo entre uploads será tratada na etapa de persistência.
+O leitor e validador ficam independentes da camada HTTP. Cabeçalho vazio, coluna obrigatória ausente, coluna desconhecida/duplicada, codificação inválida ou CSV malformado rejeitam o arquivo inteiro. Linhas vazias são ignoradas; linha com quantidade de valores diferente do cabeçalho é rejeitada. Erros de conteúdo são reportados por linha e campo, e as demais linhas válidas continuam disponíveis para processamento. `sale_id` duplicado dentro do arquivo rejeita a ocorrência válida posterior; uma linha inválida não reserva esse identificador. `order_id` pode aparecer em várias linhas. A deduplicação entre uploads é feita pelo SHA-256 do conteúdo integral do arquivo. Um arquivo já registrado retorna a execução existente e não grava linhas novamente.
+
+## Persistência de importações
+
+Cada execução guarda o SHA-256, nome do arquivo, estado final, contagem de linhas e erros de validação. Os estados são `COMPLETED`, `COMPLETED_WITH_ERRORS` e `FAILED`. Os registros válidos são gravados como linhas de venda na mesma transação da execução; valores decimais são mantidos como `NUMERIC` no PostgreSQL. O conteúdo original do arquivo não é armazenado. O schema é criado e atualizado por migrações Alembic versionadas.
 
 ## Indicadores
 
@@ -94,6 +98,7 @@ Os caminhos abaixo são uma proposta inicial e podem ser refinados durante o des
 - FastAPI e Pydantic para HTTP e validação dos contratos.
 - Pandas para transformação em lote dos dados tabulares.
 - PostgreSQL e SQLAlchemy para persistência.
+- Alembic para migrações versionadas do schema.
 - pytest para testes; Ruff para lint e formatação.
 - Docker Compose para execução local reproduzível.
 
@@ -106,10 +111,10 @@ As dependências atuais da aplicação estão declaradas em `pyproject.toml`. Co
 1. Copie o arquivo de exemplo de ambiente:
 
    ```powershell
-   Copy-Item .env.example .env
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    ```
 
-2. Inicie a API e o PostgreSQL:
+2. Inicie a API e o PostgreSQL; a migração do banco é aplicada na inicialização da API:
 
    ```powershell
    docker compose up --build
@@ -117,19 +122,20 @@ As dependências atuais da aplicação estão declaradas em `pyproject.toml`. Co
 
 3. Acesse a documentação interativa em `http://localhost:8000/docs` e o health check em `http://localhost:8000/health`.
 
-O endpoint de saúde verifica apenas se a API está respondendo. A conexão da aplicação com o PostgreSQL será implementada junto da camada de persistência.
+O endpoint de saúde verifica apenas se a API está respondendo. A persistência das importações já está preparada, mas ainda será conectada ao endpoint HTTP de upload.
 
 Para parar os serviços, use `Ctrl+C` e depois `docker compose down`. Os dados locais do PostgreSQL permanecem no volume `postgres_data`; para reiniciar com o banco vazio, remova esse volume com `docker compose down -v`.
 
 ### Sem Docker
 
-Requer Python 3.12 ou superior. Crie e ative um ambiente virtual e instale o projeto:
+Requer Python 3.12 ou superior e PostgreSQL ativo no endereço configurado por `DB_HOST` e `DB_PORT` no `.env`. Crie e ative um ambiente virtual e instale o projeto:
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -e .
+alembic upgrade head
 uvicorn dataflow.main:app --reload --app-dir src
 ```
 
@@ -153,6 +159,7 @@ src/dataflow/
     persistence/   # modelos e repositórios PostgreSQL
   infrastructure/ # configuração, logging e composição de dependências
   interface_linha_comando.py
+migrations/        # migrações versionadas do PostgreSQL
 tests/
   unit/
   integration/
@@ -160,7 +167,7 @@ tests/
 docs/
 ```
 
-A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI. A aplicação, a rota de health check e o leitor/validador CSV já existem; o upload e os demais módulos serão adicionados conforme o escopo avançar.
+A estrutura final deve permanecer simples e pode ser ajustada conforme os casos de uso forem implementados. O processamento não deve depender da camada HTTP, para que possa ser testado e executado pela CLI. A aplicação, a rota de health check, o leitor/validador CSV, os modelos de importação e o registro idempotente já existem; o endpoint de upload e os módulos de indicadores serão adicionados conforme o escopo avançar.
 
 ## Critérios de aceite
 
@@ -179,12 +186,11 @@ A estrutura final deve permanecer simples e pode ser ajustada conforme os casos 
 
 ## Próximas etapas
 
-1. Definir o modelo de dados e os contratos do endpoint de importação.
-2. Persistir execuções e implementar idempotência por conteúdo do arquivo.
-3. Conectar o validador CSV ao endpoint de importação.
-4. Implementar indicadores, alertas e endpoints de consulta.
-5. Adicionar testes unitários e de integração para as regras e os fluxos principais.
-6. Atualizar este README com os contratos e exemplos verificados.
+1. Conectar o processamento e a persistência ao endpoint de upload.
+2. Criar endpoints para consultar uma importação e seus erros.
+3. Implementar indicadores, alertas e endpoints de consulta.
+4. Adicionar testes unitários e de integração para as regras e os fluxos principais.
+5. Atualizar este README com os contratos e exemplos verificados.
 
 ## Licença
 
