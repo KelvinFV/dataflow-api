@@ -106,8 +106,11 @@ async function obterJson<T>(caminho: string, sinal: AbortSignal): Promise<T> {
   if (!resposta.ok) {
     let detalhe = `A API respondeu com o status ${resposta.status}.`
     try {
-      const corpo = (await resposta.json()) as { detail?: string }
-      if (corpo.detail) detalhe = corpo.detail
+      const corpo = (await resposta.json()) as {
+        detail?: string | { message?: string }
+      }
+      if (typeof corpo.detail === 'string') detalhe = corpo.detail
+      else if (corpo.detail?.message) detalhe = corpo.detail.message
     } catch {
       // Mantém a mensagem de status quando a resposta não contém JSON.
     }

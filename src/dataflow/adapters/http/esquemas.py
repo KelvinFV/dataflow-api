@@ -4,7 +4,49 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class CampoErroAPI(BaseModel):
+    """Campo inválido identificado durante a validação da requisição."""
+
+    field: str
+    code: str
+    message: str
+
+
+class DetalheErroAPI(BaseModel):
+    """Detalhe uniforme de um erro HTTP da API."""
+
+    code: str
+    message: str
+    errors: list[CampoErroAPI] = Field(default_factory=list)
+
+
+class RespostaErroAPI(BaseModel):
+    """Envelope HTTP usado para erros de domínio e validação."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "detail": {
+                        "code": "invalid_request",
+                        "message": "A requisição possui campos inválidos.",
+                        "errors": [
+                            {
+                                "field": "query.start_date",
+                                "code": "missing",
+                                "message": "Campo obrigatório.",
+                            }
+                        ],
+                    }
+                }
+            ]
+        }
+    )
+
+    detail: DetalheErroAPI
 
 
 class ErroValidacao(BaseModel):
@@ -14,6 +56,19 @@ class ErroValidacao(BaseModel):
     field: str | None
     code: str
     message: str
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "row_number": 3,
+                    "field": "quantity",
+                    "code": "invalid_number",
+                    "message": "O valor deve ser um número positivo.",
+                }
+            ]
+        }
+    )
 
 
 class ResumoImportacao(BaseModel):
@@ -35,6 +90,24 @@ class ImportacaoCriada(ResumoImportacao):
     """Resposta de criação, incluindo a indicação de reenvio idempotente."""
 
     duplicate: bool
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+                    "filename": "vendas.csv",
+                    "status": "COMPLETED",
+                    "rows_seen": 2,
+                    "accepted_rows": 2,
+                    "rejected_rows": 0,
+                    "created_at": "2026-12-04T14:30:00Z",
+                    "completed_at": "2026-12-04T14:30:01Z",
+                    "duplicate": False,
+                }
+            ]
+        }
+    )
 
 
 class ListaErrosImportacao(BaseModel):
@@ -92,6 +165,49 @@ class RespostaIndicadores(BaseModel):
     by_product: list[DesempenhoProduto]
     by_category: list[DesempenhoCategoria]
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "start_date": "2026-12-01",
+                    "end_date": "2026-12-04",
+                    "time_zone": "America/Sao_Paulo",
+                    "summary": {
+                        "revenue": "29.90",
+                        "distinct_orders": 1,
+                        "average_order_value": "29.90",
+                        "total_quantity": "2",
+                    },
+                    "daily_evolution": [
+                        {
+                            "date": "2026-12-01",
+                            "revenue": "29.90",
+                            "distinct_orders": 1,
+                            "quantity": "2",
+                        }
+                    ],
+                    "by_product": [
+                        {
+                            "product_id": "SKU-001",
+                            "product_name": "Café especial",
+                            "revenue": "29.90",
+                            "distinct_orders": 1,
+                            "quantity": "2",
+                        }
+                    ],
+                    "by_category": [
+                        {
+                            "category": "Mercearia",
+                            "revenue": "29.90",
+                            "distinct_orders": 1,
+                            "quantity": "2",
+                        }
+                    ],
+                }
+            ]
+        }
+    )
+
 
 class RespostaAlertaReceita(BaseModel):
     """Resultado da regra de alerta de queda entre dois períodos."""
@@ -109,6 +225,27 @@ class RespostaAlertaReceita(BaseModel):
     threshold_percentage: Decimal
     alert_triggered: bool
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "start_date": "2026-12-01",
+                    "end_date": "2026-12-04",
+                    "comparison_start_date": "2026-11-27",
+                    "comparison_end_date": "2026-11-30",
+                    "time_zone": "America/Sao_Paulo",
+                    "product_id": None,
+                    "category": None,
+                    "current_revenue": "20887.50",
+                    "previous_revenue": "25000.00",
+                    "decline_percentage": "16.45",
+                    "threshold_percentage": "20",
+                    "alert_triggered": False,
+                }
+            ]
+        }
+    )
+
 
 class ResultadoImportacaoEstoque(BaseModel):
     """Resumo do snapshot completo de estoque substituído."""
@@ -116,6 +253,18 @@ class ResultadoImportacaoEstoque(BaseModel):
     products_imported: int
     low_stock_products: int
     out_of_stock_products: int
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "products_imported": 50,
+                    "low_stock_products": 10,
+                    "out_of_stock_products": 3,
+                }
+            ]
+        }
+    )
 
 
 class ItemAlertaEstoque(BaseModel):

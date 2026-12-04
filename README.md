@@ -88,6 +88,26 @@ Cada execução guarda o SHA-256, nome do arquivo, estado final, contagem de lin
 
 O primeiro envio retorna `201 Created`. O mesmo conteúdo reenviado retorna `200 OK` com `duplicate: true` e o identificador da execução já existente. Um CSV estruturalmente inválido também recebe uma execução persistida com estado `FAILED`; linhas inválidas dentro de um arquivo legível resultam em `COMPLETED_WITH_ERRORS`. Arquivos acima de 10 MiB recebem `413 Request Entity Too Large` e não são persistidos.
 
+Erros HTTP e de validação usam o mesmo formato: `detail` contém um `code` estável, uma mensagem legível em português e uma lista `errors` (vazia quando o erro não aponta campos). Erros de parâmetros apontam cada campo em `field`, por exemplo `query.start_date`. Exemplo de data ausente:
+
+```json
+{
+  "detail": {
+    "code": "invalid_request",
+    "message": "A requisição possui parâmetros inválidos.",
+    "errors": [
+      {
+        "field": "query.end_date",
+        "code": "missing",
+        "message": "Campo obrigatório."
+      }
+    ]
+  }
+}
+```
+
+Os contratos, exemplos de sucesso e respostas de erro estão publicados na documentação interativa em `/docs` e no schema `/openapi.json`.
+
 Exemplo no PowerShell, usando o CSV incluído no repositório:
 
 ```powershell

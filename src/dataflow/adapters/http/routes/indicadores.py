@@ -5,7 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from dataflow.adapters.http.esquemas import RespostaIndicadores
+from dataflow.adapters.http.esquemas import RespostaErroAPI, RespostaIndicadores
 from dataflow.adapters.persistence.banco_dados import obter_sessao
 from dataflow.adapters.persistence.repositorio_indicadores import (
     NOME_FUSO_HORARIO,
@@ -15,7 +15,11 @@ from dataflow.adapters.persistence.repositorio_indicadores import (
 router = APIRouter(prefix="/api/v1/metrics", tags=["metrics"])
 
 
-@router.get("", response_model=RespostaIndicadores)
+@router.get(
+    "",
+    response_model=RespostaIndicadores,
+    responses={422: {"model": RespostaErroAPI, "description": "Período ou filtros inválidos."}},
+)
 def consultar_metricas(
     start_date: date = Query(..., description="Data inicial inclusiva (AAAA-MM-DD)."),
     end_date: date = Query(..., description="Data final inclusiva (AAAA-MM-DD)."),

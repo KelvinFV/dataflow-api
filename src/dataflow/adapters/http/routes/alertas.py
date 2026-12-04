@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from dataflow.adapters.http.esquemas import RespostaAlertaReceita
+from dataflow.adapters.http.esquemas import RespostaAlertaReceita, RespostaErroAPI
 from dataflow.adapters.persistence.banco_dados import obter_sessao
 from dataflow.adapters.persistence.repositorio_indicadores import (
     NOME_FUSO_HORARIO,
@@ -17,7 +17,11 @@ from dataflow.infrastructure.configuracao import settings
 router = APIRouter(prefix="/api/v1/alerts", tags=["alerts"])
 
 
-@router.get("", response_model=RespostaAlertaReceita)
+@router.get(
+    "",
+    response_model=RespostaAlertaReceita,
+    responses={422: {"model": RespostaErroAPI, "description": "Período ou filtros inválidos."}},
+)
 def consultar_alerta_queda_receita(
     start_date: date = Query(..., description="Data inicial inclusiva (AAAA-MM-DD)."),
     end_date: date = Query(..., description="Data final inclusiva (AAAA-MM-DD)."),

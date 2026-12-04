@@ -10,6 +10,7 @@ from dataflow.adapters.http.esquemas import (
     ErroValidacao,
     ImportacaoCriada,
     ListaErrosImportacao,
+    RespostaErroAPI,
     ResumoImportacao,
 )
 from dataflow.adapters.ingestion.processamento_importacao import (
@@ -28,10 +29,25 @@ def _montar_resumo(execucao: ImportRun) -> ResumoImportacao:
     return ResumoImportacao.model_validate(execucao)
 
 
-@router.post("", response_model=ImportacaoCriada, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=ImportacaoCriada,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        200: {"model": ImportacaoCriada, "description": "O mesmo conteúdo já foi importado."},
+        413: {"model": RespostaErroAPI, "description": "O arquivo excede 10 MiB."},
+        422: {"model": RespostaErroAPI, "description": "O campo de arquivo é obrigatório."},
+    },
+)
 async def importar_arquivo_csv(
     resposta: Response,
-    arquivo: UploadFile = File(..., description="Arquivo CSV de vendas, até 10 MiB."),
+    arquivo: UploadFile = File(
+        ...,
+        description=(
+            "CSV de vendas em UTF-8, até 10 MiB. Cabeçalho: sale_id, order_id, occurred_at, "
+            "product_id, product_name, category, quantity, unit_price."
+        ),
+    ),
     sessao: Session = Depends(obter_sessao),
 ) -> ImportacaoCriada:
     """Valida um arquivo CSV, registra o resultado e evita reenvio duplicado."""
@@ -55,7 +71,11 @@ async def importar_arquivo_csv(
     )
 
 
-@router.get("/{import_id}", response_model=ResumoImportacao)
+@router.get(
+    "/{import_id}",
+    response_model=ResumoImportacao,
+    responses={404: {"model": RespostaErroAPI, "description": "Importação não encontrada."}},
+)
 def consultar_importacao(
     import_id: UUID,
     sessao: Session = Depends(obter_sessao),
@@ -70,7 +90,11 @@ def consultar_importacao(
     return _montar_resumo(execucao)
 
 
-@router.get("/{import_id}/errors", response_model=ListaErrosImportacao)
+@router.get(
+    "/{import_id}/errors",
+    response_model=ListaErrosImportacao,
+    responses={404: {"model": RespostaErroAPI, "description": "Importação não encontrada."}},
+)
 def consultar_erros_importacao(
     import_id: UUID,
     sessao: Session = Depends(obter_sessao),

@@ -7,6 +7,7 @@ from starlette.concurrency import run_in_threadpool
 from dataflow.adapters.http.esquemas import (
     ItemAlertaEstoque,
     ListaAlertasEstoque,
+    RespostaErroAPI,
     ResultadoImportacaoEstoque,
 )
 from dataflow.adapters.ingestion.leitor_csv_estoque import (
@@ -24,9 +25,22 @@ from dataflow.adapters.persistence.repositorio_inventario import (
 router = APIRouter(prefix="/api/v1/inventory", tags=["inventory"])
 
 
-@router.put("", response_model=ResultadoImportacaoEstoque)
+@router.put(
+    "",
+    response_model=ResultadoImportacaoEstoque,
+    responses={
+        413: {"model": RespostaErroAPI, "description": "O arquivo excede 10 MiB."},
+        422: {"model": RespostaErroAPI, "description": "CSV vazio ou inválido."},
+    },
+)
 async def substituir_inventario(
-    arquivo: UploadFile = File(..., description="CSV do snapshot completo de estoque, até 10 MiB."),
+    arquivo: UploadFile = File(
+        ...,
+        description=(
+            "CSV UTF-8 com o snapshot completo, até 10 MiB. Cabeçalho: product_id, product_name, "
+            "category, quantity_available, reorder_point."
+        ),
+    ),
     sessao: Session = Depends(obter_sessao),
 ) -> ResultadoImportacaoEstoque:
     """Valida e substitui atomicamente todo o snapshot atual de estoque."""
@@ -57,7 +71,11 @@ async def substituir_inventario(
     )
 
 
-@router.get("/alerts", response_model=ListaAlertasEstoque)
+@router.get(
+    "/alerts",
+    response_model=ListaAlertasEstoque,
+    responses={422: {"model": RespostaErroAPI, "description": "Filtros inválidos."}},
+)
 def consultar_alertas(
     product_id: str | None = Query(
         None, min_length=1, description="Filtra por identificador do produto."
