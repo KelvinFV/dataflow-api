@@ -79,7 +79,9 @@ curl.exe http://localhost:8000/api/v1/imports/ID_DA_IMPORTACAO
 curl.exe http://localhost:8000/api/v1/imports/ID_DA_IMPORTACAO/errors
 ```
 
-O CSV de exemplo contém três linhas de venda. O fluxo foi conferido: a primeira importação retornou `201 Created`, `COMPLETED`, três linhas aceitas e nenhuma rejeitada; a consulta de erros retornou uma lista vazia. O reenvio do mesmo arquivo retornou `200 OK` e `duplicate: true`.
+O CSV de exemplo contém dados sintéticos: 60 linhas de venda distribuídas em 20 pedidos, com três itens por pedido, 15 produtos e seis categorias. As datas cobrem o período de 1 a 20 de novembro de 2026, com fuso `-03:00`. A soma de `quantity × unit_price` é `R$ 3.328,55`. Não há dados de clientes reais.
+
+O arquivo foi importado pela API: as 60 linhas foram aceitas, nenhuma foi rejeitada e a consulta de erros retornou uma lista vazia. O reenvio do mesmo conteúdo retornou `200 OK` com `duplicate: true`.
 
 ## Indicadores
 
