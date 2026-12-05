@@ -32,7 +32,7 @@ Interface React responsiva para consultar os indicadores e alertas de vendas da 
 
 O Vite encaminha `/api`, `/docs`, `/openapi.json` e `/health` para a API local. Para usar outro endereço, copie `.env.example` para `.env.local` e ajuste `DATAFLOW_API_PROXY_TARGET`. Em uma instalação publicada, configure `VITE_API_URL` com a URL acessível pelo navegador.
 
-O período inicial do painel corresponde ao CSV ampliado (`2026-12-01` a `2026-12-04`). Na seção **Importar dados**, selecione `exemplos/vendas_exemplo_ampliado.csv` para carregar 200 linhas de vendas e `exemplos/estoque_exemplo.csv` para preencher os alertas. A tela mostra aceitas/rejeitadas e exemplos dos erros de validação; o envio de estoque informa o total de alertas e esgotados. O CSV de estoque substitui o snapshot inteiro, e importar vendas não altera os saldos.
+O período inicial do painel corresponde ao CSV ampliado (`2026-11-01` a `2026-11-29`). Na seção **Importar dados**, selecione `exemplos/vendas_exemplo_ampliado.csv` para carregar 1.200 linhas de vendas (300 pedidos em 60 dias) e `exemplos/estoque_exemplo.csv` para preencher os alertas. A tela mostra aceitas/rejeitadas e exemplos dos erros de validação; o envio de estoque informa o total de alertas e esgotados. O CSV de estoque substitui o snapshot inteiro, e importar vendas não altera os saldos.
 
 ## Testes e build
 
@@ -47,7 +47,7 @@ npm run build
 ## Indicadores apresentados
 
 - Receita, pedidos distintos, ticket médio e quantidade de itens.
-- Evolução diária da receita.
+- Evolução diária de receita e pedidos, com escalas próprias para cada indicador.
 - Receita por categoria e cinco produtos com maior receita.
 - Comparação de queda de receita em relação ao período anterior equivalente.
 - Alertas de estoque baixo e produtos esgotados, com filtros por produto e categoria.

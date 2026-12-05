@@ -129,7 +129,7 @@ O arquivo foi importado pela API: as 60 linhas foram aceitas, nenhuma foi rejeit
 
 ### Amostra ampliada
 
-`exemplos/vendas_exemplo_ampliado.csv` é uma amostra sintética determinística com 200 linhas em 50 pedidos, 50 produtos distribuídos em 10 categorias e datas de 1 a 4 de dezembro de 2026. A receita total é `R$ 20.887,50`. O CSV original permanece disponível. Para recriar as amostras ampliadas, execute `python scripts/gerar_arquivos_demonstracao.py`.
+`exemplos/vendas_exemplo_ampliado.csv` é uma amostra sintética determinística com 1.200 linhas em 300 pedidos, 50 produtos distribuídos em 10 categorias e datas de 1º de outubro a 29 de novembro de 2026. Os preços unitários e as quantidades variam ao longo dos dias e pedidos para demonstrar mudanças nos gráficos. A receita total da amostra é `R$ 189.059,92`. O CSV original permanece disponível. Para recriar as amostras ampliadas, execute `python scripts/gerar_arquivos_demonstracao.py`.
 
 ### CSV de estoque
 

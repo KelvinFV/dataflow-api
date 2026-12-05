@@ -36,8 +36,8 @@ type AbaPainel = 'visao-geral' | 'produtos' | 'categorias'
 const ordemAbas: AbaPainel[] = ['visao-geral', 'produtos', 'categorias']
 
 const filtrosIniciais: FiltrosPainel = {
-  dataInicial: '2026-12-01',
-  dataFinal: '2026-12-04',
+  dataInicial: '2026-11-01',
+  dataFinal: '2026-11-29',
 }
 
 function Icone({
@@ -640,9 +640,14 @@ export default function Painel() {
                           <h2 id="titulo-evolucao">Evolução da receita</h2>
                           <p>Vendas diárias no período selecionado</p>
                         </div>
-                        <span className="legenda">
-                          <i /> Receita
-                        </span>
+                        <div className="legendas-grafico" aria-label="Legenda do gráfico">
+                          <span className="legenda legenda--receita">
+                            <i /> Receita
+                          </span>
+                          <span className="legenda legenda--pedidos">
+                            <i /> Pedidos
+                          </span>
+                        </div>
                       </div>
                       <GraficoEvolucao
                         dados={dados?.indicadores.daily_evolution ?? []}
@@ -650,7 +655,10 @@ export default function Painel() {
                         dataFinal={filtros.dataFinal}
                       />
                     </section>
-                    <section className="cartao" aria-labelledby="titulo-categorias">
+                    <section
+                      className="cartao cartao-categorias"
+                      aria-labelledby="titulo-categorias"
+                    >
                       <div className="cartao__cabecalho">
                         <div>
                           <h2 id="titulo-categorias">Por categoria</h2>
@@ -662,20 +670,16 @@ export default function Painel() {
                       </div>
                       <ListaCategorias categorias={dados?.indicadores.by_category ?? []} />
                     </section>
-                  </div>
-
-                  <section className="cartao cartao-produtos" aria-labelledby="titulo-produtos">
-                    <div className="cartao__cabecalho">
-                      <div>
-                        <h2 id="titulo-produtos">Produtos em destaque</h2>
-                        <p>Os cinco produtos com maior receita no período</p>
+                    <section className="cartao cartao-produtos" aria-labelledby="titulo-produtos">
+                      <div className="cartao__cabecalho">
+                        <div>
+                          <h2 id="titulo-produtos">Produtos mais vendidos</h2>
+                          <p>Maiores receitas no período selecionado</p>
+                        </div>
                       </div>
-                      <span className="etiqueta-contagem">
-                        {formatarQuantidade(dados?.indicadores.by_product.length ?? 0)} produtos
-                      </span>
-                    </div>
-                    <TabelaProdutos produtos={dados?.indicadores.by_product ?? []} />
-                  </section>
+                      <TabelaProdutos produtos={dados?.indicadores.by_product ?? []} />
+                    </section>
+                  </div>
 
                   <footer className="rodape-painel">
                     <span>DataFlow Analytics</span>

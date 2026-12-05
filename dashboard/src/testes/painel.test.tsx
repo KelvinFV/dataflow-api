@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Painel from '../painel'
 
 const indicadores = {
-  start_date: '2026-12-01',
-  end_date: '2026-12-04',
+  start_date: '2026-11-01',
+  end_date: '2026-11-29',
   time_zone: 'America/Sao_Paulo',
   summary: {
     revenue: '3328.55',
@@ -15,6 +15,8 @@ const indicadores = {
   daily_evolution: [
     { date: '2026-11-01', revenue: '150.00', distinct_orders: 1, quantity: '3' },
     { date: '2026-11-02', revenue: '210.00', distinct_orders: 2, quantity: '4' },
+    { date: '2026-11-03', revenue: '175.00', distinct_orders: 1, quantity: '5' },
+    { date: '2026-11-04', revenue: '320.00', distinct_orders: 3, quantity: '8' },
   ],
   by_product: [
     {
@@ -171,7 +173,10 @@ describe('painel de vendas', () => {
     expect(screen.getByRole('row', { name: /Café especial/ })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Mercearia' })).toBeInTheDocument()
     expect(screen.getByText('Queda abaixo do limite de alerta')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Evolução diária da receita' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Evolução diária de receita e pedidos' }),
+    ).toBeInTheDocument()
+    expect(document.querySelectorAll('.grafico__barra-pedidos')).toHaveLength(4)
     expect(screen.getByRole('heading', { name: 'Alertas de estoque' })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /Chocolate 70% cacau/ })).toBeInTheDocument()
     expect(screen.getByText('Esgotado')).toBeInTheDocument()
@@ -282,18 +287,18 @@ describe('painel de vendas', () => {
         String(entrada).includes('/api/v1/inventory/history?')
           ? criarResposta({ items: [], total: 0, limit: 10, offset: 0 })
           : String(entrada).includes('/api/v1/inventory/alerts')
-          ? criarResposta({
-              snapshot_available: false,
-              products_monitored: 0,
-              snapshot_updated_at: null,
-              total_alerts: 0,
-              out_of_stock_products: 0,
-              low_stock_products: 0,
-              items: [],
-            })
-          : String(entrada).includes('/api/v1/alerts?')
-            ? criarResposta(alerta)
-            : criarResposta(indicadores),
+            ? criarResposta({
+                snapshot_available: false,
+                products_monitored: 0,
+                snapshot_updated_at: null,
+                total_alerts: 0,
+                out_of_stock_products: 0,
+                low_stock_products: 0,
+                items: [],
+              })
+            : String(entrada).includes('/api/v1/alerts?')
+              ? criarResposta(alerta)
+              : criarResposta(indicadores),
       ),
     )
 
@@ -408,7 +413,12 @@ describe('painel de vendas', () => {
             : String(entrada).includes('/api/v1/inventory/alerts')
               ? alertasEstoque
               : String(entrada).includes('/api/v1/alerts?')
-                ? { ...alerta, current_revenue: '0', previous_revenue: '0', decline_percentage: null }
+                ? {
+                    ...alerta,
+                    current_revenue: '0',
+                    previous_revenue: '0',
+                    decline_percentage: null,
+                  }
                 : semVendas,
         ),
       ),

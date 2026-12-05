@@ -120,29 +120,38 @@ def _gerar_csv_vendas(produtos: list[dict[str, str | int | Decimal]]) -> Decimal
     )
     receita_total = Decimal("0")
     fuso = timezone(timedelta(hours=-3))
+    inicio_periodo = datetime(2026, 10, 1, tzinfo=fuso)
+    fatores_diarios = tuple(
+        Decimal(fator)
+        for fator in ("0.72", "1.08", "0.91", "1.24", "0.83", "1.42", "1.06")
+    )
 
     with caminho.open("w", encoding="utf-8", newline="") as arquivo:
         escritor = csv.DictWriter(arquivo, fieldnames=colunas)
         escritor.writeheader()
-        for numero_pedido in range(1, 51):
+        for numero_pedido in range(1, 301):
             indice_pedido = numero_pedido - 1
-            dia = 1 + indice_pedido * 4 // 50
-            pedido_no_dia = sum(
-                1 for anterior in range(indice_pedido) if 1 + anterior * 4 // 50 == dia
+            deslocamento_dia = indice_pedido // 5
+            pedido_no_dia = indice_pedido % 5
+            inicio = inicio_periodo + timedelta(
+                days=deslocamento_dia,
+                hours=8 + pedido_no_dia * 2,
+                minutes=(numero_pedido * 7) % 60,
             )
-            inicio = datetime(2026, 12, dia, 9, 0, tzinfo=fuso) + timedelta(
-                minutes=30 * pedido_no_dia
-            )
+            fator_dia = fatores_diarios[deslocamento_dia % len(fatores_diarios)]
             for indice_item in range(4):
-                indice_produto = (indice_pedido * 4 + indice_item) % len(produtos)
+                indice_produto = (indice_pedido * 3 + indice_item * 7) % len(produtos)
                 produto = produtos[indice_produto]
-                quantidade = 1 + (numero_pedido + indice_produto + indice_item) % 4
-                valor_unitario = produto["unit_price"]
+                quantidade = 1 + (numero_pedido * 3 + indice_produto + indice_item * 2) % 6
+                fator_item = Decimal(85 + (numero_pedido * 13 + indice_item * 17) % 41) / 100
+                valor_unitario = (produto["unit_price"] * fator_dia * fator_item).quantize(
+                    Decimal("0.01")
+                )
                 receita_total += quantidade * valor_unitario
                 escritor.writerow(
                     {
-                        "sale_id": f"VEN-AMPLIADA-{numero_pedido:03}-{indice_item + 1:02}",
-                        "order_id": f"PED-AMPLIADO-{numero_pedido:03}",
+                        "sale_id": f"VEN-AMPLIADA-{numero_pedido:04}-{indice_item + 1:02}",
+                        "order_id": f"PED-AMPLIADO-{numero_pedido:04}",
                         "occurred_at": (inicio + timedelta(minutes=5 * indice_item)).isoformat(),
                         "product_id": produto["product_id"],
                         "product_name": produto["product_name"],
@@ -173,7 +182,7 @@ def gerar_arquivos_demonstracao() -> None:
     receita = _gerar_csv_vendas(produtos)
     alertas = _gerar_csv_estoque(produtos)
     print(f"Produtos gerados: {len(produtos)}")
-    print("Vendas geradas: 200 linhas em 50 pedidos, entre 2026-12-01 e 2026-12-04")
+    print("Vendas geradas: 1.200 linhas em 300 pedidos, entre 2026-10-01 e 2026-11-29")
     print(f"Receita do arquivo ampliado: R$ {receita:.2f}")
     print(f"Produtos no limite ou abaixo dele: {alertas}")
 
