@@ -32,10 +32,10 @@ npm run dev
 
 Abra o endereço mostrado pelo Vite, normalmente `http://localhost:5173`. Na seção **Importar dados**, selecione os dois arquivos de demonstração:
 
-- `exemplos/vendas_exemplo_ampliado.csv`: 200 linhas, 50 pedidos, 50 produtos e 10 categorias.
+- `exemplos/vendas_exemplo_ampliado.csv`: 1.200 linhas, 300 pedidos, 50 produtos e 10 categorias.
 - `exemplos/estoque_exemplo.csv`: 50 produtos, com 13 no limite ou abaixo dele e três esgotados.
 
-O painel inicia no intervalo de 1 a 4 de dezembro de 2026, correspondente às vendas de demonstração. Os dados são sintéticos.
+O painel inicia no intervalo de 1 a 29 de novembro de 2026; as vendas de demonstração vão de 1º de outubro a 29 de novembro de 2026. Os dados são sintéticos.
 
 ## Capturas para a publicação
 
@@ -49,7 +49,7 @@ Depois, inclua as imagens nesta página ou no README principal usando links rela
 
 ## Limites conhecidos
 
-- O saldo de estoque representa o snapshot enviado mais recentemente; o sistema não registra histórico nem movimentações.
+- O saldo de estoque representa o snapshot enviado mais recentemente; o histórico guarda os snapshots importados, mas não as movimentações entre eles.
 - Importar vendas não reduz automaticamente o estoque.
 - Os alertas são regras explícitas baseadas nos dados importados, não previsões.
 - O projeto não se conecta ao StockFlow nem a serviços externos.
