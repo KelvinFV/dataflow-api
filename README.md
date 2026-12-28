@@ -25,26 +25,31 @@ O DataFlow automatiza esse fluxo:
 
 ## Capturas de tela
 
-<!-- Para publicar uma captura: salve a imagem em docs/imagens/ com o nome indicado,
-     apague a linha "Espaço reservado" e tire a linha da imagem do comentário. -->
+Telas geradas com os arquivos sintéticos da pasta `exemplos/`.
 
 ### Visão geral
 
-> 📷 **Espaço reservado:** `docs/imagens/visao-geral.png` (indicadores, evolução da receita e filtros)
+![Dashboard com filtros, importação de arquivos e indicadores de vendas](docs/imagens/visao-geral.png)
 
-<!-- ![Visão geral do dashboard, com indicadores e evolução da receita](docs/imagens/visao-geral.png) -->
+### Evolução da receita
+
+![Gráfico com receita e pedidos por dia](docs/imagens/evolucao-receita.png)
 
 ### Alertas de estoque
 
-> 📷 **Espaço reservado:** `docs/imagens/alertas-estoque.png` (produtos no limite ou esgotados)
-
-<!-- ![Lista de produtos com estoque baixo ou esgotado](docs/imagens/alertas-estoque.png) -->
+![Lista de produtos com estoque baixo ou esgotado](docs/imagens/alertas-estoque.png)
 
 ### Importação de CSV
 
-> 📷 **Espaço reservado:** `docs/imagens/importacao-csv.png` (resultado após importar os arquivos)
+![Resultado da importação dos arquivos CSV](docs/imagens/importacao-csv.png)
 
-<!-- ![Resultado da importação dos arquivos CSV](docs/imagens/importacao-csv.png) -->
+### Swagger: endpoints
+
+![Lista de endpoints no Swagger UI](docs/imagens/swagger-endpoints.png)
+
+### Swagger: alerta de queda de receita
+
+![Consulta de alerta de queda de receita executada no Swagger UI](docs/imagens/swagger-alertas.png)
 
 ## Arquitetura
 
